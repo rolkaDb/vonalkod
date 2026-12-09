@@ -88,8 +88,12 @@ Hozz létre egy `.env.local` fájlt a projekt gyökerében:
 
 ```
 EXPO_PUBLIC_OCR_API_KEY=...
-EXPO_PUBLIC_N8N_URL=http://192.168.x.x:5678/webhook/osszetevok
+EXPO_PUBLIC_N8N_URL=https://n8n.mentes-e.hu/webhook/osszetevok
 ```
+
+Az n8n a saját szerveren fut (külön repó: `mentes-szerver`). A cím nem titok,
+ezért az `eas.json` build-profiljai is tartalmazzák – az EAS a gitignore-olt
+`.env.local`-t nem tölti fel, enélkül a felhős buildekből kimaradna a fordítás.
 
 Mindkettő opcionális. Az `EXPO_PUBLIC_` előtagú változók **befordulnak a
 kliensbe**, tehát nem titkok — éles kiadásnál az OCR-t eszközön futó
