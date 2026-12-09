@@ -1,16 +1,19 @@
 /**
- * Felhős szövegfelismerés (ocr.space).
+ * Felhős szövegfelismerés (ocr.space) – **csak fejlesztéshez**.
  *
- * Ez az **áthidaló** megoldás: sima HTTP-hívás, ezért Expo Go-ban is fut, tehát
- * build és fejlesztői fiók nélkül tesztelhető. Két ára van, és mindkettőt ki
- * kell mondani a felhasználónak: a kép elhagyja a telefont, a kulcs pedig
- * befordul a kliensbe. Éles kiadásban az eszközön futó felismerés váltja le.
+ * Sima HTTP-hívás, ezért Expo Go-ban is fut, ahol az eszközön futó ML Kit nem
+ * érhető el. Kiadott buildben sosem kell: ott az ML Kit mindig elérhető, és az
+ * `activeEngine()` azt választja.
+ *
+ * Az `EXPO_PUBLIC_` előtagú változók befordulnak a kliensbe, ezért a kulcsot a
+ * `__DEV__` mögé tesszük. Release bundle-ben a `__DEV__` konstans `false`, a
+ * minifier kidobja az ágat, így a kulcs szövege bele sem kerül az APK-ba –
+ * akkor sem, ha valaki `.env.local`-lal futtat helyi release buildet.
  */
 
 const ENDPOINT = 'https://api.ocr.space/parse/image';
 
-/** Az `EXPO_PUBLIC_` előtagú változók befordulnak a kliensbe – ez nem titok. */
-const API_KEY = process.env.EXPO_PUBLIC_OCR_API_KEY ?? '';
+const API_KEY = __DEV__ ? (process.env.EXPO_PUBLIC_OCR_API_KEY ?? '') : '';
 
 /** Gyenge térerőn a fotó feltöltése sokáig tarthat, de nem a végtelenségig. */
 const TIMEOUT_MS = 45_000;
