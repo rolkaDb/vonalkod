@@ -5,7 +5,7 @@ import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { Card } from '../components/Card';
 import { Disclaimer } from '../components/Disclaimer';
 import { PrimaryButton } from '../components/PrimaryButton';
-import { BackupError, exportBackup, pickBackup } from '../lib/backup';
+import { BackupError, pickBackup, saveBackupToFolder, shareBackup } from '../lib/backup';
 import { describeBackup } from '../lib/backup-format';
 import { DIET_LABEL, DietGroup } from '../lib/keywords';
 import { useLibrary } from '../lib/library';
@@ -120,11 +120,26 @@ function BackupSection() {
       error instanceof BackupError ? error.message : 'Váratlan hiba történt. Próbáld újra.',
     );
 
+  const data = { profile, history, notes, favorites };
+
   const save = async () => {
     if (busy) return;
     setBusy(true);
     try {
-      await exportBackup({ profile, history, notes, favorites });
+      const name = await saveBackupToFolder(data);
+      if (name !== null) Alert.alert('Elmentve', `A mentés neve: ${name}`);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const share = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await shareBackup(data);
     } catch (error) {
       fail(error);
     } finally {
@@ -169,11 +184,12 @@ function BackupSection() {
       <Text style={styles.groupTitle}>Mentés</Text>
       <Text style={styles.groupNote}>
         Fiók nincs, minden a telefonodon van. Új telefonra vagy újratelepítés előtt mentsd el
-        egy fájlba – te döntöd el, hova (Drive, e-mail, Fájlok). Az app maga sehova nem tölti
-        fel.
+        egy fájlba: egy mappába a telefonon (pl. Letöltések), vagy küldd el magadnak (Drive,
+        e-mail). Az app maga sehova nem tölti fel.
       </Text>
       <View style={styles.buttons}>
-        <PrimaryButton label="Mentés fájlba" onPress={save} />
+        <PrimaryButton label="Mentés mappába" onPress={save} />
+        <PrimaryButton label="Küldés (Drive, e-mail…)" variant="outline" onPress={share} />
         <PrimaryButton label="Visszatöltés fájlból" variant="outline" onPress={restore} />
       </View>
     </View>
