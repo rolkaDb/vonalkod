@@ -10,6 +10,8 @@ type ProfileContextValue = {
   toggleDiet: (diet: DietKey) => void;
   /** A nem étrendhez kötött kapcsolók (szigorú mód, hangos visszajelzés). */
   toggleOption: (option: 'strict' | 'speak') => void;
+  /** Mentésfájl visszatöltésekor: a teljes beállítás cseréje. */
+  replaceProfile: (profile: Profile) => void;
 };
 
 const ProfileContext = createContext<ProfileContextValue | null>(null);
@@ -48,9 +50,14 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const replaceProfile = useCallback((next: Profile) => {
+    setProfile(next);
+    void saveProfile(next);
+  }, []);
+
   const value = useMemo(
-    () => ({ profile, ready, toggleDiet, toggleOption }),
-    [profile, ready, toggleDiet, toggleOption],
+    () => ({ profile, ready, toggleDiet, toggleOption, replaceProfile }),
+    [profile, ready, toggleDiet, toggleOption, replaceProfile],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

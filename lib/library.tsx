@@ -36,6 +36,11 @@ type LibraryContextValue = {
   removeNote: (code: string) => void;
   clearHistory: () => void;
   /**
+   * Mentésfájl visszatöltésekor: előzmények, jegyzetek és kedvencek cseréje.
+   * A termék-gyorsítótárhoz nem nyúl – az nem része a mentésnek.
+   */
+  replaceLibrary: (data: { history: HistoryEntry[]; notes: NoteMap; favorites: FavoriteMap }) => void;
+  /**
    * A gyorsítótár olvasása **szándékosan függvény, nem állapot**: ha a termékoldal
    * a teljes cache-objektumtól függene, minden mentés újraindítaná a lekérdező
    * effektet, az pedig újabb mentést váltana ki – végtelen ciklus.
@@ -111,6 +116,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const replaceLibrary = useCallback(
+    (data: { history: HistoryEntry[]; notes: NoteMap; favorites: FavoriteMap }) => {
+      setHistory(data.history);
+      setNotes(data.notes);
+      setFavorites(data.favorites);
+      void saveHistory(data.history);
+      void saveNotes(data.notes);
+      void saveFavorites(data.favorites);
+    },
+    [],
+  );
+
   const toggleMark = useCallback((entry: HistoryEntry, kind: FavoriteKind) => {
     setFavorites((current) => {
       const next = toggleFavorite(current, entry, kind);
@@ -137,6 +154,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       saveNote,
       removeNote,
       clearHistory,
+      replaceLibrary,
       getCached,
       putCached,
     }),
@@ -150,6 +168,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       saveNote,
       removeNote,
       clearHistory,
+      replaceLibrary,
       getCached,
       putCached,
     ],
