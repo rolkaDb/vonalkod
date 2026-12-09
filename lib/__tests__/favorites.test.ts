@@ -1,4 +1,11 @@
-import { FavoriteMap, kindOf, listByKind, parseFavorites, toggleFavorite } from '../favorites';
+import {
+  FavoriteMap,
+  kindOf,
+  listByKind,
+  parseFavorites,
+  refreshFavorite,
+  toggleFavorite,
+} from '../favorites';
 import { HistoryEntry } from '../history';
 
 function entry(code: string): HistoryEntry {
@@ -85,5 +92,33 @@ describe('parseFavorites', () => {
   it('az ismeretlen ítéletet „nincs adat"-ra hozza', () => {
     const raw = JSON.stringify({ '111': { kind: 'favorite', verdict: 'zold' } });
     expect(parseFavorites(raw)['111'].verdict).toBe('unknown');
+  });
+});
+
+describe('refreshFavorite', () => {
+  const base: HistoryEntry = {
+    code: '222',
+    name: 'Kenyér',
+    brand: null,
+    imageUrl: null,
+    verdict: 'unknown',
+    scannedAt: '2026-12-01T10:00:00.000Z',
+  };
+
+  it('a megjelölt termék megkapja a friss ítéletet, a jelölés marad', () => {
+    const marked = toggleFavorite({}, base, 'favorite', new Date('2026-12-01T11:00:00.000Z'));
+    const next = refreshFavorite(marked, {
+      ...base,
+      verdict: 'unsafe',
+      verdicts: { gluten: 'unsafe', lactose: 'safe' },
+    });
+    expect(next['222'].verdicts).toEqual({ gluten: 'unsafe', lactose: 'safe' });
+    expect(next['222'].kind).toBe('favorite');
+    expect(next['222'].addedAt).toBe('2026-12-01T11:00:00.000Z');
+  });
+
+  it('nem jelölt terméknél ugyanazt az objektumot adja vissza (nincs fölösleges mentés)', () => {
+    const favorites: FavoriteMap = {};
+    expect(refreshFavorite(favorites, base)).toBe(favorites);
   });
 });

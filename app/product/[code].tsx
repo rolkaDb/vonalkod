@@ -307,6 +307,7 @@ export default function ProductScreen() {
               brand: product?.brand ?? null,
               imageUrl: product?.imageUrl ?? null,
               verdict: overall,
+              verdicts: verdictMap(findings),
               scannedAt: new Date().toISOString(),
             },
             kind,

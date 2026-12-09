@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 
 import { CacheEntry, ProductCache, putEntry } from './cache';
-import { FavoriteKind, FavoriteMap, toggleFavorite } from './favorites';
+import { FavoriteKind, FavoriteMap, refreshFavorite, toggleFavorite } from './favorites';
 import { addEntry, HistoryEntry } from './history';
 import { isBlank, NoteMap, ProductNote } from './notes';
 import {
@@ -85,6 +85,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     setHistory((current) => {
       const next = addEntry(current, entry);
       void saveHistory(next);
+      return next;
+    });
+    // A megjelölt termék is kapja meg a friss ítéletet (pl. a később megérkező
+    // fordítás után), különben a Kedvencek fülön az étrend-szűrő elavult
+    // adatból dolgozna.
+    setFavorites((current) => {
+      const next = refreshFavorite(current, entry);
+      if (next !== current) void saveFavorites(next);
       return next;
     });
   }, []);

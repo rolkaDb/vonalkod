@@ -30,6 +30,20 @@ export function toggleFavorite(
   return next;
 }
 
+/**
+ * Egy már megjelölt termék adatainak frissítése új beolvasás vagy későn
+ * megérkező fordítás után. A jelölés fajtája és ideje marad; ha a termék
+ * nincs megjelölve, a térkép változatlan (ugyanaz az objektum).
+ */
+export function refreshFavorite(favorites: FavoriteMap, entry: HistoryEntry): FavoriteMap {
+  const current = favorites[entry.code];
+  if (!current) return favorites;
+  return {
+    ...favorites,
+    [entry.code]: { ...current, ...entry, kind: current.kind, addedAt: current.addedAt },
+  };
+}
+
 export function kindOf(favorites: FavoriteMap, code: string): FavoriteKind | null {
   return favorites[code]?.kind ?? null;
 }
