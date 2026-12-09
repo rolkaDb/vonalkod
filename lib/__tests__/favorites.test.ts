@@ -52,6 +52,20 @@ describe('listByKind', () => {
 });
 
 describe('parseFavorites', () => {
+  it('újraindítás után is megmarad az étrendenkénti bontás (különben üres a szűrt lista)', () => {
+    const stored = JSON.stringify({
+      '111': {
+        kind: 'favorite',
+        verdict: 'safe',
+        verdicts: { gluten: 'safe', lactose: 'unsafe', kalapacs: 'safe', egg: 'talán' },
+        scannedAt: '2026-12-01T10:00:00.000Z',
+        addedAt: '2026-12-01T10:00:00.000Z',
+      },
+    });
+    expect(parseFavorites(stored)['111'].verdicts).toEqual({ gluten: 'safe', lactose: 'unsafe' });
+  });
+
+
   it('üres vagy sérült mentésnél üres térképet ad', () => {
     expect(parseFavorites(null)).toEqual({});
     expect(parseFavorites('nem json')).toEqual({});
