@@ -1,0 +1,183 @@
+# Google Play bolti szövegek — Mentes
+
+Ez a fájl a Play Console-ba másolandó szövegeket és űrlapválaszokat tartalmazza.
+Frissítéskor itt is vezesd át a változást, hogy egy helyen legyen a hivatalos
+változat.
+
+---
+
+## Alkalmazás neve
+
+*(max. 30 karakter)*
+
+```
+Mentes – allergén-szkenner
+```
+
+*(26 karakter)*
+
+## Rövid leírás
+
+*(max. 80 karakter — ez látszik a keresési találatoknál)*
+
+```
+Vonalkódot olvasol, és megtudod: gluténmentes, laktózmentes – vagy sem?
+```
+
+*(71 karakter)*
+
+## Teljes leírás
+
+*(max. 4000 karakter)*
+
+```
+A Mentes megmondja, hogy egy élelmiszer megfelel-e az étrendednek. Beolvasod a
+vonalkódot a boltban, és pár másodperc alatt kiderül: mentes, óvatosan, nem
+mentes – vagy nincs elég adat.
+
+Gluténérzékenységre, laktózintoleranciára, a 14 EU-ban kötelezően jelölt
+allergénre, valamint vegán és vegetáriánus étrendre.
+
+
+NÉGY VÁLASZ, ÉS AZ EGYIK A „NEM TUDOM”
+
+• Mentes – az adatok szerint nincs benne, amit kerülsz
+• Óvatosan – nyomokban tartalmazhatja, vagy bizonytalan összetevő van benne
+• Nem mentes – az összetevők vagy a jelölt allergének között szerepel
+• Nincs elég adat – és ezt őszintén meg is mondja
+
+Ha egy app nem érti az összetevőlistát, a hallgatása könnyen „mentes”-nek
+tűnik. A Mentes ilyenkor nem mondja, hogy mentes. Ha a lista idegen nyelvű,
+lefordíttatja; ha így sem érti, szól.
+
+
+MIT TUD
+
+• Vonalkód-beolvasás kamerával, vagy kézi beírás
+• Szigorú mód: a „nyomokban tartalmazhatja” is tiltásnak számít
+• Összetevők felismerése a csomagolásról fényképből – a telefonon, offline
+• Idegen nyelvű összetevőlisták fordítása (pl. finn, görög, lengyel)
+• Saját jegyzet egy termékhez, ami felülírja az adatbázist
+• Előzmények, kedvencek és kerülendők, étrend szerinti szűréssel
+• Rezgés és kérésre hangos visszajelzés, hogy ne kelljen a képernyőt nézni
+• A már látott termékek térerő nélkül is megjelennek
+
+
+FIÓK NÉLKÜL – AZ ÉTRENDED A TELEFONODON MARAD
+
+Nincs regisztráció, nincs hirdetés, nincs követés. Hogy mire vagy érzékeny, azt
+az app senkinek nem küldi el: az ítéletet a telefon maga számolja ki.
+
+A beállításaidat, előzményeidet és jegyzeteidet egy fájlba mentheted, és új
+telefonon visszatöltheted.
+
+
+FONTOS
+
+A Mentes nem orvosi eszköz. A termékadatok az Open Food Facts közösségi
+adatbázisából származnak, és hiányosak vagy elavultak lehetnek. Érzékenység
+esetén mindig olvasd el a csomagolást is.
+
+Adatvédelmi tájékoztató: https://mentes-e.hu/adatvedelem/
+Weboldal: https://mentes-e.hu
+```
+
+---
+
+## Kategória és besorolás
+
+| | |
+|---|---|
+| Alkalmazás vagy játék | Alkalmazás |
+| Kategória | Étel és ital |
+| Ingyenes vagy fizetős | Ingyenes |
+| Kapcsolattartási e-mail | rolkadb.apps@gmail.com |
+| Weboldal | https://mentes-e.hu |
+| Adatvédelmi irányelvek URL | https://mentes-e.hu/adatvedelem/ |
+| Hirdetéseket tartalmaz | Nem |
+| Alkalmazáson belüli vásárlás | Nincs |
+
+## Alkalmazás tartalma (App content) — űrlapválaszok
+
+### Hozzáférés az alkalmazáshoz
+
+Minden funkció elérhető bejelentkezés nélkül → **Nincs szükség különleges
+hozzáférésre.**
+
+### Hirdetések
+
+**Nem** tartalmaz hirdetést.
+
+### Tartalmi besorolás (IARC kérdőív)
+
+Kategória: **Segédprogram, termelékenység, kommunikáció vagy egyéb**. Minden
+kérdésre **Nem** (nincs erőszak, szexuális tartalom, trágárság, szerencsejáték,
+felhasználók közötti kommunikáció, helymegosztás, digitális vásárlás). Várható
+eredmény: PEGI 3 / Mindenki.
+
+### Célközönség
+
+**13 év fölött** (13–15, 16–17, 18+). 13 év alatti korosztályt **ne** jelölj:
+az a „Családok” irányelvek alá vonná az appot, külön követelményekkel.
+
+### Egészségügyi alkalmazások nyilatkozata
+
+Funkció: **Táplálkozás és testsúlykezelés** (étrendi megfelelés ellenőrzése).
+Nem orvosi eszköz, nem diagnosztizál, nem kezel – ezt a leírás is kimondja.
+
+### Adatbiztonság (Data safety)
+
+| Kérdés | Válasz |
+|---|---|
+| Gyűjt vagy oszt meg az app a kötelezően bejelentendő felhasználói adattípusok közül? | **Nem** |
+| Fiók létrehozása | Nincs fiók |
+
+Indoklás, ha a Google rákérdez:
+
+- **Étrend-beállítás, előzmények, kedvencek, jegyzetek:** csak a telefonon
+  tárolódnak, egyetlen hálózati kérésben sem szerepelnek.
+- **Vonalkód az Open Food Facts felé:** egy termék azonosítója, nem a
+  felhasználóé; azonosító, fiók, hirdetési ID nem megy vele.
+- **Összetevőlista a fordításhoz (saját szerver → Google Gemini):** az Open Food
+  Facts nyilvános termékszövege, nem felhasználói adat. A szerver a sikeres
+  kéréseket nem tárolja, hozzáférési naplót nem vezet.
+- **Fénykép:** a szövegfelismerés a telefonon fut (ML Kit), a kép nem megy fel.
+- **Mentésfájl:** a felhasználó maga választja ki, hova kerül; a Google
+  útmutatója szerint a felhasználó által kezdeményezett átadás nem számít
+  gyűjtésnek.
+
+> Ha a Play mégis visszadobná a „Nem” választ, a legközelebbi pontos besorolás:
+> *Alkalmazástevékenység → Keresési előzmények az alkalmazásban*, **megosztva**
+> (Open Food Facts), **nem gyűjtve**, a funkcióhoz szükséges.
+
+### Engedélyek
+
+A végleges manifest: `CAMERA`, `INTERNET`, `VIBRATE`. Fotó- és
+média-engedélyt az app **nem** kér, így a „Fotó- és videóengedélyek”
+nyilatkozat nem szükséges.
+
+---
+
+## Képanyag
+
+| Elem | Méret | Állapot |
+|---|---|---|
+| Alkalmazásikon | 512×512 PNG | `store/play-icon-512.png` |
+| Fejléckép | 1024×500 PNG | `store/play-feature-1024x500.png` |
+| Telefonos képernyőképek | 1080×2400 (min. 2, max. 8) | `store/screenshots/` – emulátorról |
+
+---
+
+## Kiadás menete (személyes fejlesztői fiók)
+
+1. **Fejlesztői fiók** a Play Console-ban (egyszeri 25 USD, személyazonosítás).
+2. Új alkalmazás: név, nyelv **magyar**, ingyenes, nyilatkozatok.
+3. A fenti **Alkalmazás tartalma** űrlapok kitöltése, bolti adatlap feltöltése.
+4. Éles build: `npx eas-cli build --platform android --profile production`
+   (AAB), majd feltöltés a **zárt teszt** sávba
+   (`npx eas-cli submit --platform android`, vagy kézzel a Console-ban).
+5. **Zárt teszt: legalább 12 tesztelő 14 egymást követő napig** (lásd
+   `teszteloknek.md`). Közben a Play magától lefuttatja az **indítás előtti
+   jelentést** valódi telefonokon – itt derül ki a szövegfelismerés is.
+6. A 14 nap után a Console-ban **éles hozzáférés kérése**, néhány kérdés a
+   tesztről, majd jóváhagyás után kiadás.
