@@ -94,6 +94,18 @@ describe('glutén', () => {
     expect(finding.verdict).toBe('unsafe');
   });
 
+  it('nyers adatbázis-kódot (pl. „en:milk”) soha nem mutat indoklásként', () => {
+    const cases = [
+      evaluateDiet(product({ allergenTags: ['en:milk'] }), 'lactose'),
+      evaluateDiet(product({ ingredientsText: 'rizs', traceTags: ['en:milk'] }), 'lactose'),
+      evaluateDiet(product({ labelTags: ['en:no-lactose'] }), 'lactose'),
+      evaluateDiet(product({ analysisTags: ['en:non-vegan'] }), 'vegan'),
+    ];
+    for (const finding of cases) {
+      expect(finding.evidence.some((text) => text.startsWith('en:'))).toBe(false);
+    }
+  });
+
   it('a nyomokban előfordulásból figyelmeztetés lesz', () => {
     const finding = evaluateDiet(
       product({ ingredientsText: 'kukoricaliszt', traceTags: ['en:gluten'] }),

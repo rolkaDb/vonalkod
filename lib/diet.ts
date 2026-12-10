@@ -172,8 +172,9 @@ function evaluateFromAnalysis(product: Product, diet: DietKey): Finding {
 
   const hit = (list: string[]) => tags.find((tag) => list.includes(tag));
 
+  // A besorolási kódot (pl. „en:non-vegan”) nem mutatjuk: az indoklás elmondja.
   const bad = hit(analysis.bad);
-  if (bad) return { ...base, verdict: 'unsafe', reason: `Az adatbázis szerint nem ${label.free}.`, evidence: [bad] };
+  if (bad) return { ...base, verdict: 'unsafe', reason: `Az adatbázis szerint nem ${label.free}.` };
 
   const maybe = hit(analysis.maybe);
   if (maybe) {
@@ -181,12 +182,11 @@ function evaluateFromAnalysis(product: Product, diet: DietKey): Finding {
       ...base,
       verdict: 'caution',
       reason: 'Van olyan összetevő, aminek az eredetét az adatbázis nem tudta eldönteni.',
-      evidence: [maybe],
     };
   }
 
   const good = hit(analysis.good);
-  if (good) return { ...base, verdict: 'safe', reason: `Az adatbázis szerint ${label.free}.`, evidence: [good] };
+  if (good) return { ...base, verdict: 'safe', reason: `Az adatbázis szerint ${label.free}.` };
 
   return {
     ...base,
@@ -243,7 +243,9 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
           ? 'A lefordított összetevők között szerepel.'
           : 'Az összetevők között szerepel.'
         : 'A gyártó allergénként tünteti fel.',
-      evidence: fromText ? uniqueWords(certain) : allergens,
+      // A nyers allergénkód (pl. „en:milk”) a felhasználónak semmit nem mond; az
+      // indoklás szövege már elmondja, honnan tudjuk.
+      evidence: fromText ? uniqueWords(certain) : [],
       spans: spansOf(certain),
     };
   }
@@ -268,7 +270,7 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
         traces.length > 0 || traceHits.length > 0
           ? 'Nyomokban tartalmazhatja.'
           : 'Bizonytalan összetevő – érdemes a csomagolást is elolvasni.',
-      evidence: fromText ? words : traces,
+      evidence: fromText ? words : [],
       // Csak a fő szövegben lévő találatokat emeljük ki – a nyomokban-rész
       // külön mezőben van, oda ezek a pozíciók nem mutatnak.
       spans: spansOf(uncertain),
