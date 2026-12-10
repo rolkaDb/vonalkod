@@ -12,8 +12,10 @@ Expo (React Native), Android és iOS. Az adatok az
 ## Mit tud
 
 - **Vonalkód-beolvasás** kamerával, vagy kézi beírás
-- **16 étrend** külön kapcsolható: a 14 EU-ban kötelezően jelölt allergén,
-  plusz vegán és vegetáriánus
+- **17 étrend** külön kapcsolható: a 14 EU-ban kötelezően jelölt allergén,
+  plusz vegán és vegetáriánus. A tejnek kettő van: *laktóz* (a laktózmentes
+  tejtermék rendben van) és *tejfehérje* (minden tejösszetevő tiltás, a
+  laktózmentes címke nem számít)
 - **Szigorú mód**: a „nyomokban tartalmazhatja" is tiltásnak számít
 - **Saját jegyzet**: amit a polc előtt elolvastál a csomagolásról, felülírja
   az adatbázist
@@ -143,7 +145,7 @@ app/          képernyők (Expo Router)
 components/   megjelenítő elemek
 lib/
   diet.ts        a döntési logika
-  keywords.ts    a szótár, 16 étrendhez
+  keywords.ts    a szótár, 17 étrendhez
   text.ts        tokenizálás, ékezet-normalizálás
   openfoodfacts.ts
   translate.ts   n8n kliens a gépi fordításhoz

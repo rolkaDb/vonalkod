@@ -13,8 +13,10 @@ Expo (React Native), Android and iOS. Product data comes from the
 ## What it does
 
 - **Barcode scanning** with the camera, or type the code by hand
-- **16 diets**, each switched on separately: the 14 allergens the EU requires to
-  be declared, plus vegan and vegetarian
+- **17 diets**, each switched on separately: the 14 allergens the EU requires to
+  be declared, plus vegan and vegetarian. Milk has two: *lactose* (lactose-free
+  dairy is fine) and *milk protein* (any milk ingredient blocks, lactose-free
+  labels don't count)
 - **Strict mode**: "may contain traces" counts as a block
 - **Personal notes**: what you read on the packaging in the shop overrides the
   database
@@ -159,7 +161,7 @@ app/          screens (Expo Router)
 components/   presentational components
 lib/
   diet.ts        the decision logic
-  keywords.ts    the dictionary, for 16 diets
+  keywords.ts    the dictionary, for 17 diets
   text.ts        tokenisation, accent normalisation
   openfoodfacts.ts
   translate.ts   n8n client for machine translation

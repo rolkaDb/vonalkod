@@ -122,7 +122,7 @@ describe('glutén', () => {
   });
 });
 
-describe('tej / laktóz', () => {
+describe('laktóz', () => {
   it('a tejport megtalálja', () => {
     expect(evaluateDiet(product({ ingredientsText: 'sovány tejpor' }), 'lactose').verdict).toBe(
       'unsafe',
@@ -170,6 +170,91 @@ describe('tej / laktóz', () => {
         'lactose',
       ).verdict,
     ).toBe('safe');
+  });
+
+  it('a laktózmentes tejterméket címke nélkül is elfogadja', () => {
+    expect(
+      evaluateDiet(product({ ingredientsText: 'laktózmentes tej, cukor' }), 'lactose').verdict,
+    ).toBe('safe');
+    expect(
+      evaluateDiet(product({ ingredientsText: 'laktózmentes tejföl' }), 'lactose').verdict,
+    ).toBe('safe');
+    expect(
+      evaluateDiet(product({ ingredientsText: 'laktosefreie Milch', ingredientsLang: 'de' }), 'lactose')
+        .verdict,
+    ).toBe('safe');
+  });
+
+  it('a laktózmentes tej mellett a többi tejet továbbra is elkapja', () => {
+    const finding = evaluateDiet(
+      product({ ingredientsText: 'laktózmentes tej, vaj, cukor' }),
+      'lactose',
+    );
+    expect(finding.verdict).toBe('unsafe');
+    expect(finding.evidence).toEqual(['vaj']);
+  });
+
+  it('angolul a „free milk" előtt bármi állhat, ezért ott nem enged', () => {
+    expect(
+      evaluateDiet(product({ ingredientsText: 'sugar free milk drink', ingredientsLang: 'en' }), 'lactose')
+        .verdict,
+    ).toBe('unsafe');
+  });
+});
+
+describe('tejfehérje (teljesen tejmentes)', () => {
+  it('a laktózmentes tej is tej', () => {
+    const finding = evaluateDiet(product({ ingredientsText: 'laktózmentes tej, cukor' }), 'milk');
+    expect(finding.verdict).toBe('unsafe');
+    expect(finding.evidence).toEqual(['tej']);
+  });
+
+  it('a laktózmentes címke itt nem old fel semmit', () => {
+    const lactoseFreeMilk = product({
+      ingredientsText: 'laktózmentes tej',
+      labelTags: ['en:lactose-free'],
+      allergenTags: ['en:milk'],
+    });
+    expect(evaluateDiet(lactoseFreeMilk, 'lactose').verdict).toBe('safe');
+    expect(evaluateDiet(lactoseFreeMilk, 'milk').verdict).toBe('unsafe');
+  });
+
+  it('a laktózmentes címke összetevők nélkül sem jelent tejmentességet', () => {
+    expect(evaluateDiet(product({ labelTags: ['en:no-lactose'] }), 'milk').verdict).toBe('unknown');
+  });
+
+  it('a tejmentes címkét elfogadja', () => {
+    const finding = evaluateDiet(product({ labelTags: ['en:dairy-free'] }), 'milk');
+    expect(finding.verdict).toBe('safe');
+    expect(finding.evidence).toEqual(['„tejmentes” címke a csomagoláson']);
+  });
+
+  it('a laktóz önmagában is tiltás: tejből készül', () => {
+    expect(evaluateDiet(product({ ingredientsText: 'sertéshús, só, laktóz' }), 'milk').verdict).toBe(
+      'unsafe',
+    );
+  });
+
+  it('a kazeint, a tejsavót és a vajat is elkapja', () => {
+    for (const text of ['nátrium-kazeinát', 'tejsavófehérje', 'vaj 82%', 'whey protein']) {
+      expect(evaluateDiet(product({ ingredientsText: text }), 'milk').verdict).toBe('unsafe');
+    }
+  });
+
+  it('a növényi tejek, a kakaóvaj és a tejsav (E270) nem tej', () => {
+    for (const text of ['zabtej, só', 'kakaómassza, kakaóvaj', 'tejsav (E270)', 'coconut milk']) {
+      expect(evaluateDiet(product({ ingredientsText: text }), 'milk').verdict).toBe('safe');
+    }
+  });
+
+  it('a nyomokban tejet szigorú módban tiltja', () => {
+    const traces = product({ ingredientsText: 'rizs, kukorica', traceTags: ['en:milk'] });
+    expect(evaluateDiet(traces, 'milk').verdict).toBe('caution');
+    expect(overallVerdict(evaluate(traces, strictly('milk')))).toBe('unsafe');
+  });
+
+  it('alapból ki van kapcsolva', () => {
+    expect(DEFAULT_PROFILE.diets.milk).toBe(false);
   });
 });
 

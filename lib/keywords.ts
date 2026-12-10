@@ -109,64 +109,99 @@ const GLUTEN = make({
   freeLabels: ['en:gluten-free', 'en:no-gluten'],
 });
 
+/**
+ * A tejtermékek szótára. Két étrend használja, a különbség csak a címkékben és a
+ * „laktózmentes tej" kezelésében van:
+ *
+ * - **Laktóz** (laktózérzékenység): a laktózmentes tejtermék rendben van.
+ * - **Tejfehérje** (tejfehérje-allergia): minden tejből készült összetevő
+ *   tiltott, a laktózmentes tej, tejföl, sajt is – abban ugyanúgy benne van a
+ *   tejfehérje. Itt a „laktózmentes" címke semmit nem old fel.
+ */
+const DAIRY_SOURCES = [
+  // magyar – a „tej" előtag hozza a tejport, tejszínt, tejcukrot,
+  // tejfehérjét, tejsavót, tejfölt, tejcsokoládét
+  'tej', 'laktoz', 'vaj', 'sajt', 'joghurt', 'jogurt', 'kefir', 'turo',
+  'kazein', 'savo', 'tejszin', 'mascarpone', 'ricotta', 'mozzarella',
+  // Magyar összetett szavak, ahol a „tej" HÁTUL van – az előtag-logika
+  // ezeket nem kapja el. Mérésen bukott meg rajta a Gouda („tehéntej").
+  'tehentej', 'kecsketej', 'juhtej', 'bivalytej', 'anyatej',
+  // Muszáj külön felvenni: hosszabb, mint a lentebbi „tejsav" kivétel,
+  // és csak így nyeri meg vele szemben a leghosszabb-egyezés versenyt.
+  'tejsavo',
+  'parmezan', 'gorgonzola',
+  // angol
+  'milk', 'lactose', 'whey', 'casein', 'butter', 'cheese', 'cream',
+  'yoghurt', 'yogurt', 'ghee', 'curd', 'dairy',
+  // francia / német
+  'lait', 'lactoserum', 'beurre', 'fromage', 'creme',
+  'milch', 'laktose', 'molke', 'sahne', 'rahm', 'kase',
+  // a régió nyelvei
+  'mleko', 'mlecz', 'mleczn', 'smietan', 'maslo', 'serwatka', 'serek', 'serow', // lengyel
+  'lapte', 'lactat', 'unt', 'branza', 'smantana',                    // román
+  'latt', 'burro', 'formagg', 'panna', 'parmigiano',                 // olasz
+  'mlieko', 'mleka', 'smetan', 'tvaroh', 'srvatka', 'syrovatka',     // cseh/szlovák
+  'mlijeko', 'maslac', 'vrhnje', 'surutka',                          // horvát/szerb
+  'lech', 'lacteo', 'mantequilla', 'queso', 'nata', 'suero',         // spanyol
+];
+
+const DAIRY_EXCEPTIONS = [
+  // E270 tejsav: szinte mindig kukorica- vagy répacukor erjesztéséből
+  // származik, nem tejből. A „tejsavo" (tejsavó) hosszabb, ezért az nyer.
+  'tejsav', 'tejsavas', 'tejsavbakterium', 'tejsavkultura',
+  'laitue',      // saláta franciául – nem „lait"
+  'savoy',       // savoy cabbage (kelkáposzta) – nem „savó"
+  'natamic',     // natamicin (E235) tartósítószer – nem a spanyol „nata"
+  'unto',        // olaszul „kenve" – nem a román „unt" (vaj)
+  // Növényi „tejek" egybeírva. Ezek kellenek ahhoz, hogy a „tej"/„milch"
+  // bárhol-egyezése ne riasszon rájuk.
+  'kokusztej', 'mandulatej', 'zabtej', 'rizstej', 'szojatej', 'kokosztej',
+  'kokosmilch', 'mandelmilch', 'sojamilch', 'hafermilch', 'reismilch',
+  'kokosovomleko', 'mlekoodkokosa',
+  // Szándékosan „sajtol", nem „sajto": a „sajtos" is a „sajto" előtaggal
+  // kezdődik, azt viszont nem akarjuk kizárni.
+  'sajtol',
+];
+
+const DAIRY_PHRASE_EXCEPTIONS = [
+  // növényi zsiradékok – egyik sem tejtermék
+  'cocoa butter', 'cacao butter', 'peanut butter', 'nut butter',
+  'almond butter', 'cashew butter', 'shea butter', 'coconut butter',
+  'sunflower butter', 'seed butter', 'apple butter',
+  // növényi „tejek"
+  'coconut milk', 'almond milk', 'soy milk', 'soya milk', 'oat milk',
+  'rice milk', 'hemp milk', 'cashew milk', 'hazelnut milk', 'plant milk',
+  'vegetable milk', 'coconut cream',
+  'kakao vaj', 'novenyi tejszin',
+];
+
 const LACTOSE = make({
-  sources: [
-    // magyar – a „tej" előtag hozza a tejport, tejszínt, tejcukrot,
-    // tejfehérjét, tejsavót, tejfölt, tejcsokoládét
-    'tej', 'laktoz', 'vaj', 'sajt', 'joghurt', 'jogurt', 'kefir', 'turo',
-    'kazein', 'savo', 'tejszin', 'mascarpone', 'ricotta', 'mozzarella',
-    // Magyar összetett szavak, ahol a „tej" HÁTUL van – az előtag-logika
-    // ezeket nem kapja el. Mérésen bukott meg rajta a Gouda („tehéntej").
-    'tehentej', 'kecsketej', 'juhtej', 'bivalytej', 'anyatej',
-    // Muszáj külön felvenni: hosszabb, mint a lentebbi „tejsav" kivétel,
-    // és csak így nyeri meg vele szemben a leghosszabb-egyezés versenyt.
-    'tejsavo',
-    'parmezan', 'gorgonzola',
-    // angol
-    'milk', 'lactose', 'whey', 'casein', 'butter', 'cheese', 'cream',
-    'yoghurt', 'yogurt', 'ghee', 'curd', 'dairy',
-    // francia / német
-    'lait', 'lactoserum', 'beurre', 'fromage', 'creme',
-    'milch', 'laktose', 'molke', 'sahne', 'rahm', 'kase',
-    // a régió nyelvei
-    'mleko', 'mlecz', 'mleczn', 'smietan', 'maslo', 'serwatka', 'serek', 'serow', // lengyel
-    'lapte', 'lactat', 'unt', 'branza', 'smantana',                    // román
-    'latt', 'burro', 'formagg', 'panna', 'parmigiano',                 // olasz
-    'mlieko', 'mleka', 'smetan', 'tvaroh', 'srvatka', 'syrovatka',     // cseh/szlovák
-    'mlijeko', 'maslac', 'vrhnje', 'surutka',                          // horvát/szerb
-    'lech', 'lacteo', 'mantequilla', 'queso', 'nata', 'suero',         // spanyol
-  ],
-  exceptions: [
-    // E270 tejsav: szinte mindig kukorica- vagy répacukor erjesztéséből
-    // származik, nem tejből. A „tejsavo" (tejsavó) hosszabb, ezért az nyer.
-    'tejsav', 'tejsavas', 'tejsavbakterium', 'tejsavkultura',
-    'laitue',      // saláta franciául – nem „lait"
-    'savoy',       // savoy cabbage (kelkáposzta) – nem „savó"
-    'natamic',     // natamicin (E235) tartósítószer – nem a spanyol „nata"
-    'unto',        // olaszul „kenve" – nem a román „unt" (vaj)
-    // Növényi „tejek" egybeírva. Ezek kellenek ahhoz, hogy a „tej"/„milch"
-    // bárhol-egyezése ne riasszon rájuk.
-    'kokusztej', 'mandulatej', 'zabtej', 'rizstej', 'szojatej', 'kokosztej',
-    'kokosmilch', 'mandelmilch', 'sojamilch', 'hafermilch', 'reismilch',
-    'kokosovomleko', 'mlekoodkokosa',
-    // Szándékosan „sajtol", nem „sajto": a „sajtos" is a „sajto" előtaggal
-    // kezdődik, azt viszont nem akarjuk kizárni.
-    'sajtol',
-  ],
+  sources: DAIRY_SOURCES,
+  exceptions: DAIRY_EXCEPTIONS,
   phraseExceptions: [
-    // növényi zsiradékok – egyik sem tejtermék
-    'cocoa butter', 'cacao butter', 'peanut butter', 'nut butter',
-    'almond butter', 'cashew butter', 'shea butter', 'coconut butter',
-    'sunflower butter', 'seed butter', 'apple butter',
-    // növényi „tejek"
-    'coconut milk', 'almond milk', 'soy milk', 'soya milk', 'oat milk',
-    'rice milk', 'hemp milk', 'cashew milk', 'hazelnut milk', 'plant milk',
-    'vegetable milk', 'coconut cream',
-    'kakao vaj', 'novenyi tejszin',
+    ...DAIRY_PHRASE_EXCEPTIONS,
+    // A laktózmentes tejtermék laktózérzékenynek rendben van. A kivétel az
+    // előző szót is nézi, előtag-egyezéssel: a „laktózmentes tejföl" és a
+    // „laktosefreie Milch" is ide tartozik. Angolul szándékosan nincs ilyen:
+    // a „free milk" előtt bármi állhat („sugar free milk" is).
+    'laktozmentes tej', 'laktozmentes vaj', 'laktozmentes sajt',
+    'laktozmentes joghurt', 'laktozmentes turo', 'laktozmentes kefir',
+    'laktosefrei',
   ],
   infixes: ['tej', 'milch'],
   allergenTags: ['en:milk'],
   freeLabels: ['en:lactose-free', 'en:no-lactose', 'en:dairy-free', 'en:no-milk'],
+});
+
+const MILK = make({
+  sources: DAIRY_SOURCES,
+  exceptions: DAIRY_EXCEPTIONS,
+  // Szándékosan NINCS benne a „laktózmentes tej": az is tej.
+  phraseExceptions: DAIRY_PHRASE_EXCEPTIONS,
+  infixes: ['tej', 'milch'],
+  allergenTags: ['en:milk'],
+  // Csak a valódi tejmentesség számít, a laktózmentesség nem.
+  freeLabels: ['en:dairy-free', 'en:no-milk', 'en:no-dairy', 'en:milk-free'],
 });
 
 const EGG = make({
@@ -342,6 +377,7 @@ const VEGETARIAN = make({
 export const KEYWORDS: Record<DietKey, KeywordSet> = {
   gluten: GLUTEN,
   lactose: LACTOSE,
+  milk: MILK,
   egg: EGG,
   peanut: PEANUT,
   nuts: NUTS,
@@ -384,11 +420,19 @@ export const DIET_LABEL: Record<DietKey, DietLabel> = {
     group: 'common',
   },
   lactose: {
-    name: 'Tej / laktóz',
+    name: 'Laktóz',
     free: 'laktózmentes',
     source: 'tejösszetevőt',
-    hint: 'Tej, tejszín, sajt, vaj, tejsavó, kazein és a laktóz.',
+    hint: 'Laktózérzékenységhez: tej, tejtermékek, laktóz. A laktózmentes jelölésű termék rendben van.',
     emoji: '🥛',
+    group: 'common',
+  },
+  milk: {
+    name: 'Tejfehérje',
+    free: 'tejmentes',
+    source: 'tejösszetevőt',
+    hint: 'Tejfehérje-allergiához: minden tejből készült összetevő, a laktózmentes tejtermék is.',
+    emoji: '🐄',
     group: 'common',
   },
   egg: {

@@ -35,8 +35,12 @@ A Mentes megmondja, hogy egy élelmiszer megfelel-e az étrendednek. Beolvasod a
 vonalkódot a boltban, és pár másodperc alatt kiderül: mentes, óvatosan, nem
 mentes – vagy nincs elég adat.
 
-Gluténérzékenységre, laktózintoleranciára, a 14 EU-ban kötelezően jelölt
-allergénre, valamint vegán és vegetáriánus étrendre.
+Gluténérzékenységre, laktózintoleranciára, tejfehérje-allergiára, a 14 EU-ban
+kötelezően jelölt allergénre, valamint vegán és vegetáriánus étrendre.
+
+A laktóz és a tejfehérje külön szűrő: laktózérzékenynek a laktózmentes tej
+rendben van, tejfehérje-allergiásnak nem – ott a „laktózmentes” jelölés nem
+számít, csak a valódi tejmentesség.
 
 
 NÉGY VÁLASZ, ÉS AZ EGYIK A „NEM TUDOM”

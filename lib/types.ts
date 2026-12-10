@@ -1,5 +1,6 @@
 /**
- * Az EU-ban kötelezően jelölt 14 allergén, plusz két étrendi preferencia.
+ * Az EU-ban kötelezően jelölt 14 allergén, plusz két étrendi preferencia. A tejet
+ * két kulcs fedi: `lactose` (laktózérzékenység) és `milk` (tejfehérje-allergia).
  *
  * A `lactose` kulcs szándékosan maradt a régi nevén (nem `milk`): az első
  * verzió ezen a néven mentette a profilt és a saját jegyzeteket, átnevezéssel
@@ -8,6 +9,7 @@
 export type DietKey =
   | 'gluten'
   | 'lactose'
+  | 'milk'
   | 'egg'
   | 'peanut'
   | 'nuts'
@@ -27,6 +29,7 @@ export type DietKey =
 export const DIET_KEYS: DietKey[] = [
   'gluten',
   'lactose',
+  'milk',
   'egg',
   'peanut',
   'nuts',
@@ -58,13 +61,14 @@ export type Profile = {
 };
 
 /**
- * Csak a glutén és a tej van alapból bekapcsolva. Mind a 16 bekapcsolva
+ * Csak a glutén és a tej van alapból bekapcsolva. Mind a 17 bekapcsolva
  * használhatatlan zajt adna, és az első verzió felhasználói is ezt a kettőt
  * várják – az ő mentett profiljuk így változatlan marad.
  */
 export const DEFAULT_DIETS: DietSwitches = {
   gluten: true,
   lactose: true,
+  milk: false,
   egg: false,
   peanut: false,
   nuts: false,
