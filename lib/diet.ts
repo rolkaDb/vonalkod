@@ -20,7 +20,16 @@ export function worse(a: Verdict, b: Verdict): Verdict {
   return RANK[a] >= RANK[b] ? a : b;
 }
 
-type Hit = { word: string; keyword: string; certain: boolean; start: number; end: number };
+type Hit = {
+  /** Normalizált (ékezet nélküli, kisbetűs) alak – ezzel dolgozik a szótár. */
+  word: string;
+  /** Ahogy a szövegben áll – ezt mutatjuk a felhasználónak. */
+  original: string;
+  keyword: string;
+  certain: boolean;
+  start: number;
+  end: number;
+};
 
 type PrefixMatch = { keyword: string; kind: 'source' | 'uncertain' | 'exception' };
 
@@ -98,6 +107,7 @@ export function findHits(ingredientsText: string, set: KeywordSet): Hit[] {
         word,
         keyword: match.keyword,
         certain: match.kind === 'source',
+        original: ingredientsText.slice(tokens[i].start, tokens[i].end),
         start: tokens[i].start,
         end: tokens[i].end,
       });
@@ -113,6 +123,7 @@ export function findHits(ingredientsText: string, set: KeywordSet): Hit[] {
         word,
         keyword: normalize(infix),
         certain: true,
+        original: ingredientsText.slice(tokens[i].start, tokens[i].end),
         start: tokens[i].start,
         end: tokens[i].end,
       });
@@ -153,8 +164,16 @@ function spansOf(hits: Hit[]): Evidence[] {
 }
 
 /** Ismétlődő szavakat egyszer soroljuk fel az indoklásban. */
+/**
+ * A talált szavak úgy, ahogy a szövegben állnak („búzaliszt”, nem „buzaliszt”),
+ * kis- és nagybetűre nem duplikálva.
+ */
 function uniqueWords(hits: Hit[]): string[] {
-  return Array.from(new Set(hits.map((hit) => hit.word)));
+  const seen = new Map<string, string>();
+  for (const hit of hits) {
+    if (!seen.has(hit.word)) seen.set(hit.word, hit.original.toLocaleLowerCase('hu'));
+  }
+  return Array.from(seen.values());
 }
 
 /**

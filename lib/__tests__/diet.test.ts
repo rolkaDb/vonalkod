@@ -45,7 +45,8 @@ describe('glutén', () => {
   it('a búzalisztet megtalálja', () => {
     const finding = evaluateDiet(product({ ingredientsText: 'búzaliszt, cukor, só' }), 'gluten');
     expect(finding.verdict).toBe('unsafe');
-    expect(finding.evidence).toContain('buzaliszt');
+    // Ahogy a csomagoláson áll, ékezettel – nem a szótár belső, normalizált alakja.
+    expect(finding.evidence).toEqual(['búzaliszt']);
   });
 
   it('a ragozott alakot is elkapja', () => {
@@ -131,7 +132,7 @@ describe('tej / laktóz', () => {
   it('a tejsavót is – hiába kivétel a nála rövidebb „tejsav"', () => {
     const finding = evaluateDiet(product({ ingredientsText: 'tejsavópor' }), 'lactose');
     expect(finding.verdict).toBe('unsafe');
-    expect(finding.evidence).toContain('tejsavopor');
+    expect(finding.evidence).toContain('tejsavópor');
   });
 
   it('a tejsavat (E270) nem nézi tejnek', () => {
