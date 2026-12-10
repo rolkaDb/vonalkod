@@ -17,7 +17,7 @@ const GROUPS: { key: DietGroup; title: string; note: string }[] = [
   {
     key: 'common',
     title: 'A leggyakoribbak',
-    note: 'Ez a kettő van alapból bekapcsolva.',
+    note: 'A glutén és a laktóz alapból be van kapcsolva.',
   },
   {
     key: 'allergen',
