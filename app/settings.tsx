@@ -184,7 +184,7 @@ function BackupSection() {
       <Text style={styles.groupTitle}>Mentés</Text>
       <Text style={styles.groupNote}>
         Fiók nincs, minden a telefonodon van. Új telefonra vagy újratelepítés előtt mentsd el
-        egy fájlba: egy mappába a telefonon (pl. Letöltések), vagy küldd el magadnak (Drive,
+        egy fájlba: egy mappába a telefonon (pl. Documents), vagy küldd el magadnak (Drive,
         e-mail). Az app maga sehova nem tölti fel.
       </Text>
       <View style={styles.buttons}>

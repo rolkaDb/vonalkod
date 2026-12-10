@@ -8,7 +8,11 @@ export { BackupError } from './backup-format';
 export type { BackupData } from './backup-format';
 
 /**
- * Mentés egy, a felhasználó által kiválasztott mappába (pl. Letöltések).
+ * Mentés egy, a felhasználó által kiválasztott mappába (pl. Documents).
+ *
+ * A Letöltések (Download) gyökerét az Android 11+ ebben a választóban nem
+ * engedi („Can't use this folder”), ezért a felületen a Documents mappát
+ * javasoljuk – emulátoron ellenőrizve.
  *
  * Ez az elsődleges út, mert **fiók nélkül is működik**: a megosztó ablak egy
  * Google-fiók nélküli telefonon csak Drive-ot, Gmailt és Quick Share-t kínál,
@@ -32,7 +36,7 @@ export async function saveBackupToFolder(data: BackupData): Promise<string | nul
     return name;
   } catch {
     throw new BackupError(
-      'Ebbe a mappába nem sikerült írni. Válassz egy másikat, pl. a Letöltéseket.',
+      'Ebbe a mappába nem sikerült írni. Válassz egy másikat, pl. a Documents mappát.',
     );
   }
 }
