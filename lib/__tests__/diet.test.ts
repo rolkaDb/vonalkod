@@ -45,7 +45,8 @@ describe('glutén', () => {
   it('a búzalisztet megtalálja', () => {
     const finding = evaluateDiet(product({ ingredientsText: 'búzaliszt, cukor, só' }), 'gluten');
     expect(finding.verdict).toBe('unsafe');
-    expect(finding.evidence).toContain('buzaliszt');
+    // Ahogy a csomagoláson áll, ékezettel – nem a szótár belső, normalizált alakja.
+    expect(finding.evidence).toEqual(['búzaliszt']);
   });
 
   it('a ragozott alakot is elkapja', () => {
@@ -86,12 +87,24 @@ describe('glutén', () => {
       'gluten',
     );
     expect(finding.verdict).toBe('safe');
-    expect(finding.evidence).toEqual(['en:gluten-free']);
+    expect(finding.evidence).toEqual(['„gluténmentes” címke a csomagoláson']);
   });
 
   it('a deklarált allergént összetevő-szöveg nélkül is elfogadja', () => {
     const finding = evaluateDiet(product({ allergenTags: ['en:gluten'] }), 'gluten');
     expect(finding.verdict).toBe('unsafe');
+  });
+
+  it('nyers adatbázis-kódot (pl. „en:milk”) soha nem mutat indoklásként', () => {
+    const cases = [
+      evaluateDiet(product({ allergenTags: ['en:milk'] }), 'lactose'),
+      evaluateDiet(product({ ingredientsText: 'rizs', traceTags: ['en:milk'] }), 'lactose'),
+      evaluateDiet(product({ labelTags: ['en:no-lactose'] }), 'lactose'),
+      evaluateDiet(product({ analysisTags: ['en:non-vegan'] }), 'vegan'),
+    ];
+    for (const finding of cases) {
+      expect(finding.evidence.some((text) => text.startsWith('en:'))).toBe(false);
+    }
   });
 
   it('a nyomokban előfordulásból figyelmeztetés lesz', () => {
@@ -119,7 +132,7 @@ describe('tej / laktóz', () => {
   it('a tejsavót is – hiába kivétel a nála rövidebb „tejsav"', () => {
     const finding = evaluateDiet(product({ ingredientsText: 'tejsavópor' }), 'lactose');
     expect(finding.verdict).toBe('unsafe');
-    expect(finding.evidence).toContain('tejsavopor');
+    expect(finding.evidence).toContain('tejsavópor');
   });
 
   it('a tejsavat (E270) nem nézi tejnek', () => {

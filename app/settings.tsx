@@ -1,10 +1,14 @@
 import { StatusBar } from 'expo-status-bar';
-import React from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Card } from '../components/Card';
 import { Disclaimer } from '../components/Disclaimer';
+import { PrimaryButton } from '../components/PrimaryButton';
+import { BackupError, pickBackup, saveBackupToFolder, shareBackup } from '../lib/backup';
+import { describeBackup } from '../lib/backup-format';
 import { DIET_LABEL, DietGroup } from '../lib/keywords';
+import { useLibrary } from '../lib/library';
 import { useProfile } from '../lib/profile';
 import { colors, fonts, radius, spacing } from '../lib/theme';
 import { DIET_KEYS, DietKey } from '../lib/types';
@@ -91,8 +95,104 @@ export default function SettingsScreen() {
         </Card>
       </View>
 
+      <BackupSection />
+
       <Disclaimer />
     </ScrollView>
+  );
+}
+
+/**
+ * Mentés fájlba és visszatöltés – fiók helyett.
+ *
+ * A visszatöltés **felülír**, nem összefésül: így pontosan az lesz az appban,
+ * ami a fájlban van, és nem kell kitalálni, két jegyzet közül melyik nyer.
+ * Ezért előtte megmutatjuk, mi van a fájlban, és rákérdezünk.
+ */
+function BackupSection() {
+  const { profile, replaceProfile } = useProfile();
+  const { history, notes, favorites, replaceLibrary } = useLibrary();
+  const [busy, setBusy] = useState(false);
+
+  const fail = (error: unknown) =>
+    Alert.alert(
+      'Nem sikerült',
+      error instanceof BackupError ? error.message : 'Váratlan hiba történt. Próbáld újra.',
+    );
+
+  const data = { profile, history, notes, favorites };
+
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const name = await saveBackupToFolder(data);
+      if (name !== null) Alert.alert('Elmentve', `A mentés neve: ${name}`);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const share = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await shareBackup(data);
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const data = await pickBackup();
+      if (data === null) return;
+      Alert.alert(
+        'Visszatöltés',
+        `A mentésben: ${describeBackup(data)}, és az étrend-beállításaid.
+
+` +
+          'Ez a jelenlegi beállításaid, előzményeid, kedvenceid és jegyzeteid helyére kerül.',
+        [
+          { text: 'Mégsem', style: 'cancel' },
+          {
+            text: 'Visszatöltés',
+            style: 'destructive',
+            onPress: () => {
+              replaceProfile(data.profile);
+              replaceLibrary(data);
+              Alert.alert('Kész', 'A mentés visszatöltve.');
+            },
+          },
+        ],
+      );
+    } catch (error) {
+      fail(error);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <View style={styles.group}>
+      <Text style={styles.groupTitle}>Mentés</Text>
+      <Text style={styles.groupNote}>
+        Fiók nincs, minden a telefonodon van. Új telefonra vagy újratelepítés előtt mentsd el
+        egy fájlba: egy mappába a telefonon (pl. Documents), vagy küldd el magadnak (Drive,
+        e-mail). Az app maga sehova nem tölti fel.
+      </Text>
+      <View style={styles.buttons}>
+        <PrimaryButton label="Mentés mappába" onPress={save} />
+        <PrimaryButton label="Küldés (Drive, e-mail…)" variant="outline" onPress={share} />
+        <PrimaryButton label="Visszatöltés fájlból" variant="outline" onPress={restore} />
+      </View>
+    </View>
   );
 }
 
@@ -165,6 +265,7 @@ const styles = StyleSheet.create({
   groupTitle: { fontFamily: fonts.display, fontSize: 20, color: colors.text },
   groupNote: { fontSize: 13, lineHeight: 19, color: colors.muted, marginBottom: spacing.xs },
   card: { gap: spacing.md },
+  buttons: { gap: spacing.sm },
   divider: {
     height: StyleSheet.hairlineWidth,
     backgroundColor: colors.border,

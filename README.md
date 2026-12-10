@@ -113,8 +113,12 @@ Create a `.env.local` file in the project root:
 
 ```
 EXPO_PUBLIC_OCR_API_KEY=...
-EXPO_PUBLIC_N8N_URL=http://192.168.x.x:5678/webhook/osszetevok
+EXPO_PUBLIC_N8N_URL=https://n8n.mentes-e.hu/webhook/osszetevok
 ```
+
+n8n runs on its own server (separate repo: `mentes-szerver`). The URL is not a
+secret, so the `eas.json` build profiles include it too: EAS does not upload the
+gitignored `.env.local`, and without it cloud builds would lack translation.
 
 Both are optional. Variables prefixed with `EXPO_PUBLIC_` are **compiled into the
 client**, so they are not secrets. For a real release, OCR should move to

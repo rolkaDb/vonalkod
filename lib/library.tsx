@@ -9,7 +9,7 @@ import React, {
 } from 'react';
 
 import { CacheEntry, ProductCache, putEntry } from './cache';
-import { FavoriteKind, FavoriteMap, toggleFavorite } from './favorites';
+import { FavoriteKind, FavoriteMap, refreshFavorite, toggleFavorite } from './favorites';
 import { addEntry, HistoryEntry } from './history';
 import { isBlank, NoteMap, ProductNote } from './notes';
 import {
@@ -35,6 +35,11 @@ type LibraryContextValue = {
   saveNote: (note: ProductNote) => void;
   removeNote: (code: string) => void;
   clearHistory: () => void;
+  /**
+   * Mentésfájl visszatöltésekor: előzmények, jegyzetek és kedvencek cseréje.
+   * A termék-gyorsítótárhoz nem nyúl – az nem része a mentésnek.
+   */
+  replaceLibrary: (data: { history: HistoryEntry[]; notes: NoteMap; favorites: FavoriteMap }) => void;
   /**
    * A gyorsítótár olvasása **szándékosan függvény, nem állapot**: ha a termékoldal
    * a teljes cache-objektumtól függene, minden mentés újraindítaná a lekérdező
@@ -82,6 +87,14 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       void saveHistory(next);
       return next;
     });
+    // A megjelölt termék is kapja meg a friss ítéletet (pl. a később megérkező
+    // fordítás után), különben a Kedvencek fülön az étrend-szűrő elavult
+    // adatból dolgozna.
+    setFavorites((current) => {
+      const next = refreshFavorite(current, entry);
+      if (next !== current) void saveFavorites(next);
+      return next;
+    });
   }, []);
 
   const saveNote = useCallback((note: ProductNote) => {
@@ -111,6 +124,18 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const replaceLibrary = useCallback(
+    (data: { history: HistoryEntry[]; notes: NoteMap; favorites: FavoriteMap }) => {
+      setHistory(data.history);
+      setNotes(data.notes);
+      setFavorites(data.favorites);
+      void saveHistory(data.history);
+      void saveNotes(data.notes);
+      void saveFavorites(data.favorites);
+    },
+    [],
+  );
+
   const toggleMark = useCallback((entry: HistoryEntry, kind: FavoriteKind) => {
     setFavorites((current) => {
       const next = toggleFavorite(current, entry, kind);
@@ -137,6 +162,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       saveNote,
       removeNote,
       clearHistory,
+      replaceLibrary,
       getCached,
       putCached,
     }),
@@ -150,6 +176,7 @@ export function LibraryProvider({ children }: { children: React.ReactNode }) {
       saveNote,
       removeNote,
       clearHistory,
+      replaceLibrary,
       getCached,
       putCached,
     ],
