@@ -219,7 +219,8 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
       source: 'data',
       verdict: 'safe',
       reason: `A gyártó ${label.free} termékként jelöli.`,
-      evidence: [freeLabel],
+      // A nyers címkekód (pl. „en:no-gluten”) a felhasználónak semmit nem mond.
+      evidence: [`„${label.free}” címke a csomagoláson`],
     };
   }
 

@@ -86,7 +86,7 @@ describe('glutén', () => {
       'gluten',
     );
     expect(finding.verdict).toBe('safe');
-    expect(finding.evidence).toEqual(['en:gluten-free']);
+    expect(finding.evidence).toEqual(['„gluténmentes” címke a csomagoláson']);
   });
 
   it('a deklarált allergént összetevő-szöveg nélkül is elfogadja', () => {
