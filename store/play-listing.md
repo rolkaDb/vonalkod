@@ -166,6 +166,16 @@ nyilatkozat nem szükséges.
 | Fejléckép | 1024×500 PNG | `store/play-feature-1024x500.png` |
 | Telefonos képernyőképek | 1080×2400 (min. 2, max. 8) | `store/screenshots/` – emulátorról |
 
+**Képernyőképek sorrendje** (`store/screenshots/`, emulátorról, 9:41-es demó
+állapotsorral):
+
+1. `1-mentes.png` – rizsital: „Valószínűleg mentes”, gyártói címke alapján
+2. `2-ovatosan.png` – Riso Vegan: „Óvatosan”, nyomokban tejet tartalmazhat
+3. `3-nem-mentes.png` – Multigrain cakes: „Nem mentes”, kiemelt „rozs”
+4. `4-forditas.png` – finn kenyér: gépi fordítás, kiemelt allergénekkel
+5. `5-listak.png` – Listáim: előzmények ítélettel, kedvenc- és kerülendő-jellel
+6. `6-szurok.png` – Szűrők: étrend-beállítás
+
 ---
 
 ## Kiadás menete (személyes fejlesztői fiók)
