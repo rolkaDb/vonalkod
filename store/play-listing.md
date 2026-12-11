@@ -181,7 +181,7 @@ nyilatkozat nem szükséges.
 3. `3-nem-mentes.png` – Multigrain cakes: „Nem mentes”, kiemelt „rozs”
 4. `4-forditas.png` – finn kenyér: gépi fordítás, kiemelt allergénekkel
 5. `5-listak.png` – Listáim: előzmények ítélettel, kedvenc- és kerülendő-jellel
-6. `6-szurok.png` – Szűrők: étrend-beállítás
+6. `6-szurok.png` – Szűrők: glutén, laktóz és tejfehérje külön kapcsolóval
 
 ---
 
