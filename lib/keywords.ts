@@ -41,6 +41,12 @@ export type KeywordSet = {
   infixes: string[];
   /** OpenFoodFacts `allergens_tags` / `traces_tags` értékek. */
   allergenTags: string[];
+  /**
+   * E-számok (`e951`), amelyeket az OpenFoodFacts `additives_tags` mezőjében
+   * keresünk. Az OFF a nevekből is felismeri az adalékot, így ez a szótár
+   * hiányait is pótolja. Az `e960` a `e960a`… változatokat is lefedi.
+   */
+  additiveCodes: string[];
   /** OpenFoodFacts `labels_tags` értékek, amik gyártói mentességet igazolnak. */
   freeLabels: string[];
   /**
@@ -61,6 +67,7 @@ function make(partial: Partial<KeywordSet> & Pick<KeywordSet, 'allergenTags'>): 
     phraseExceptions: [],
     infixes: [],
     freeLabels: [],
+    additiveCodes: [],
     ...partial,
   };
 }
@@ -349,6 +356,7 @@ const SULPHITE = make({
     'e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228',
   ],
   allergenTags: ['en:sulphur-dioxide-and-sulphites'],
+  additiveCodes: ['e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228'],
   freeLabels: [],
 });
 
@@ -374,6 +382,75 @@ const VEGETARIAN = make({
   },
 });
 
+// --- Adalékanyagok -----------------------------------------------------------
+//
+// Nem „káros / nem káros" besorolás: mindegyik csoport mögött vagy az EU
+// jelölési szabálya áll, vagy egy egyértelmű étrendi döntés. Az E-szám a
+// legpontosabb jel; a nevek a magyar és a gyakori idegen alakok.
+
+/**
+ * Fenilketonúria. Az EU az aszpartámos termékre kötelezően kiírja: „fenil-
+ * alaninforrást tartalmaz" – ezt a mondatot is felismerjük.
+ */
+const PHENYLALANINE = make({
+  sources: ['e951', 'e962', 'aszpartam', 'aspartam', 'fenilalanin', 'phenylalanin'],
+  allergenTags: [],
+  additiveCodes: ['e951', 'e962'],
+});
+
+/**
+ * A hat színezék, amelyre az EU 1333/2008 rendelet kötelező figyelmeztetést ír
+ * elő („hátrányosan befolyásolhatja a gyermekek tevékenységét és figyelmét").
+ */
+const COLOURS = make({
+  sources: [
+    'e102', 'e104', 'e110', 'e122', 'e124', 'e129',
+    'tartrazin', 'kinolinsarga', 'quinoline', 'chinolingelb',
+    'sunset', 'gelborange', 'azorubin', 'karmazsin', 'carmoisin',
+    'neukokcin', 'ponceau', 'alluravoros', 'allura',
+  ],
+  allergenTags: [],
+  additiveCodes: ['e102', 'e104', 'e110', 'e122', 'e124', 'e129'],
+});
+
+const SWEETENER_CODES = [
+  'e420', 'e421', 'e950', 'e951', 'e952', 'e953', 'e954', 'e955', 'e957',
+  'e959', 'e960', 'e961', 'e962', 'e964', 'e965', 'e966', 'e967', 'e968', 'e969',
+];
+
+/** Az édesítőszerek, a cukoralkoholokkal (polioloké) együtt – jogilag ezek is azok. */
+const SWEETENER = make({
+  sources: [
+    ...SWEETENER_CODES,
+    'edesitoszer', 'sweetener', 'susstoff', 'edulcorant',
+    'aszpartam', 'aspartam', 'aceszulfam', 'acesulfam', 'ciklamat', 'cyclamat',
+    'szacharin', 'saccharin', 'sacharin', 'szukraloz', 'sucralos', 'sukralos',
+    'taumatin', 'thaumatin', 'neoheszperidin', 'neohesperidin',
+    'szteviol', 'steviol', 'stevia', 'sztevia', 'neotam', 'advantam',
+    'szorbit', 'sorbit', 'mannit', 'izomalt', 'isomalt', 'poliglicit', 'polyglycit',
+    'maltit', 'laktit', 'lactit', 'xilit', 'xylit', 'eritrit', 'erythrit',
+  ],
+  exceptions: [
+    'szorbitan', 'sorbitan',           // szorbitán-észterek: emulgeálószerek (E491–E495)
+    'izomaltuloz', 'isomaltulos',      // izomaltulóz: cukor, nem édesítőszer
+    'izomaltooligo', 'isomaltooligo',  // izomalto-oligoszacharid: rost
+  ],
+  allergenTags: [],
+  additiveCodes: SWEETENER_CODES,
+});
+
+/** Az ízfokozó glutamátok (E620–E625). Az élesztőkivonat természetes glutamátja nem adalék. */
+const GLUTAMATE = make({
+  sources: [
+    'e620', 'e621', 'e622', 'e623', 'e624', 'e625',
+    'glutamat', 'diglutamat', 'glutaminsav', 'glutamic', 'glutaminsaure',
+  ],
+  // „Mononatriumglutamat", „nátriumglutamát" – egybeírva hátul a lényeg.
+  infixes: ['glutamat'],
+  allergenTags: [],
+  additiveCodes: ['e620', 'e621', 'e622', 'e623', 'e624', 'e625'],
+});
+
 export const KEYWORDS: Record<DietKey, KeywordSet> = {
   gluten: GLUTEN,
   lactose: LACTOSE,
@@ -392,10 +469,14 @@ export const KEYWORDS: Record<DietKey, KeywordSet> = {
   lupin: LUPIN,
   vegan: VEGAN,
   vegetarian: VEGETARIAN,
+  phenylalanine: PHENYLALANINE,
+  colours: COLOURS,
+  sweetener: SWEETENER,
+  glutamate: GLUTAMATE,
 };
 
 /** A beállítások képernyő ezek szerint csoportosít. */
-export type DietGroup = 'common' | 'allergen' | 'preference';
+export type DietGroup = 'common' | 'allergen' | 'preference' | 'additive';
 
 export type DietLabel = {
   /** Rövid név a kapcsolókhoz és a kártyasorokhoz. */
@@ -546,6 +627,42 @@ export const DIET_LABEL: Record<DietKey, DietLabel> = {
     hint: 'Az OpenFoodFacts saját besorolása alapján, nem szótárból.',
     emoji: '🥗',
     group: 'preference',
+  },
+  phenylalanine: {
+    name: 'Fenilalanin',
+    free: 'fenilalaninmentes',
+    source: 'aszpartámot',
+    hint:
+      'Fenilketonúriához: aszpartám (E951) és aszpartám-aceszulfám só (E962). ' +
+      'Csak az édesítőszert figyeli – a termék fehérjéjében lévő fenilalanint nem.',
+    emoji: '🧪',
+    group: 'additive',
+  },
+  colours: {
+    name: 'Jelölt színezékek',
+    free: 'színezékmentes',
+    source: 'ilyen színezéket',
+    hint:
+      'A hat színezék (E102, E104, E110, E122, E124, E129), amelyre az EU kötelező ' +
+      'figyelmeztetést ír elő: „hátrányosan befolyásolhatja a gyermekek tevékenységét és figyelmét”.',
+    emoji: '🎨',
+    group: 'additive',
+  },
+  sweetener: {
+    name: 'Édesítőszerek',
+    free: 'édesítőszer-mentes',
+    source: 'édesítőszert',
+    hint: 'Aszpartám, szukralóz, aceszulfám-K, szacharin, szteviol és a cukoralkoholok (szorbit, xilit, eritrit, maltit…).',
+    emoji: '🍬',
+    group: 'additive',
+  },
+  glutamate: {
+    name: 'Glutamát',
+    free: 'glutamátmentes',
+    source: 'glutamátot',
+    hint: 'Az ízfokozó glutamátok (E620–E625), pl. nátrium-glutamát. Az élesztőkivonat természetes glutamátját nem jelöli.',
+    emoji: '🧂',
+    group: 'additive',
   },
 };
 

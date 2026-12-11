@@ -89,6 +89,7 @@ function stripped(raw: RawProduct): Product {
     traceTags: [],
     labelTags: [],
     analysisTags: [],
+    additiveTags: [],
     ingredientsText: ingredientsOf(raw),
     ingredientsLang: langOf(raw),
     // A szótárat mérjük, nem a fordítót.

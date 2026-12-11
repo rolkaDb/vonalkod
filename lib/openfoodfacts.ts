@@ -16,6 +16,8 @@ const FIELDS = [
   'labels_tags',
   // A vegán/vegetáriánus besorolást az OFF maga számolja ki az összetevőkből.
   'ingredients_analysis_tags',
+  // Az OFF által felismert adalékanyagok E-számmal – a nevükből is.
+  'additives_tags',
   'ingredients_text',
   'ingredients_text_hu',
   // Az `ingredients_text` a termék fő nyelvén jön. Külföldi árunál előfordul,
@@ -92,6 +94,7 @@ export function toProduct(code: string, raw: Record<string, unknown>): Product {
     traceTags: stringArray(raw.traces_tags),
     labelTags: stringArray(raw.labels_tags),
     analysisTags: stringArray(raw.ingredients_analysis_tags),
+    additiveTags: stringArray(raw.additives_tags),
     ...pickIngredients(raw),
     // A fordítás külön körben, csak akkor készül, ha a szöveget nem értjük.
     translation: null,

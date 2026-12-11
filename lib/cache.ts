@@ -73,6 +73,9 @@ function parseProduct(value: unknown): Product | null {
     traceTags: stringArray(raw.traceTags),
     labelTags: stringArray(raw.labelTags),
     analysisTags: stringArray(raw.analysisTags),
+    // A korábbi verzióval mentett terméknél hiányzik – üres lista, a következő
+    // lekérdezés pótolja.
+    additiveTags: stringArray(raw.additiveTags),
     ingredientsLang: stringOrNull(raw.ingredientsLang),
     ingredientsText: stringOrNull(raw.ingredientsText),
     translation: parseTranslation(raw.translation),

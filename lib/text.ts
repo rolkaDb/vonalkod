@@ -69,7 +69,35 @@ export function tokenizeWithOffsets(input: string): Token[] {
     }
   }
 
-  return tokens;
+  return mergeECodes(tokens, normalized);
+}
+
+const E_NUMBER = /^\d{3,4}[a-z]?$/;
+
+/**
+ * Az E-számot a csomagolás háromféleképp írja: „E621", „E 621", „E-621".
+ * Az utóbbi kettő két szóra esne szét („e" + „621"), és egyik szűrő sem
+ * ismerné fel – ezért ezeket egy szóvá vonjuk össze: „e621".
+ */
+function mergeECodes(tokens: Token[], normalized: string): Token[] {
+  const out: Token[] = [];
+  for (let i = 0; i < tokens.length; i++) {
+    const token = tokens[i];
+    const next = tokens[i + 1];
+    if (
+      token.text === 'e' &&
+      next !== undefined &&
+      E_NUMBER.test(next.text) &&
+      next.start - token.end <= 2 &&
+      /^[\s\-\u00a0]*$/.test(normalized.slice(token.end, next.start))
+    ) {
+      out.push({ text: `e${next.text}`, start: token.start, end: next.end });
+      i++;
+      continue;
+    }
+    out.push(token);
+  }
+  return out;
 }
 
 export function tokenize(input: string): string[] {

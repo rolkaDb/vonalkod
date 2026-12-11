@@ -42,7 +42,11 @@ A laktóz és a tejfehérje külön szűrő: laktózérzékenynek a laktózmente
 rendben van, tejfehérje-allergiásnak nem – ott a „laktózmentes” jelölés nem
 számít, csak a valódi tejmentesség.
 
-Saját kerülendő listát is megadhatsz: pálmaolaj, aszpartám, méz, kivi –
+Adalékanyagok: fenilalanin (aszpartám) fenilketonúriához, a hat színezék,
+amelyre az EU figyelmeztetést ír elő a gyerekek miatt, édesítőszerek és
+glutamátok. E-számmal és névvel is felismeri őket.
+
+Saját kerülendő listát is megadhatsz: pálmaolaj, méz, kivi, bármelyik E-szám –
 bármit, amit a beépített szűrők nem fednek le.
 
 Az egész családnak: mindenki kaphat saját szűrőket (neked glutén, a gyereknek

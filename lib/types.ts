@@ -1,5 +1,6 @@
 /**
- * Az EU-ban kötelezően jelölt 14 allergén, plusz két étrendi preferencia. A tejet
+ * Az EU-ban kötelezően jelölt 14 allergén, két étrendi preferencia és négy
+ * adalékanyag-csoport. A tejet
  * két kulcs fedi: `lactose` (laktózérzékenység) és `milk` (tejfehérje-allergia).
  *
  * A `lactose` kulcs szándékosan maradt a régi nevén (nem `milk`): az első
@@ -23,7 +24,11 @@ export type DietKey =
   | 'sulphite'
   | 'lupin'
   | 'vegan'
-  | 'vegetarian';
+  | 'vegetarian'
+  | 'phenylalanine'
+  | 'colours'
+  | 'sweetener'
+  | 'glutamate';
 
 /** A megjelenítés sorrendje is ez – a gyakoribbak elöl. */
 export const DIET_KEYS: DietKey[] = [
@@ -44,6 +49,10 @@ export const DIET_KEYS: DietKey[] = [
   'lupin',
   'vegan',
   'vegetarian',
+  'phenylalanine',
+  'colours',
+  'sweetener',
+  'glutamate',
 ];
 
 export type DietSwitches = Record<DietKey, boolean>;
@@ -94,7 +103,7 @@ export type Profile = {
 };
 
 /**
- * Csak a glutén és a tej van alapból bekapcsolva. Mind a 17 bekapcsolva
+ * Csak a glutén és a tej van alapból bekapcsolva. Mind a 21 bekapcsolva
  * használhatatlan zajt adna, és az első verzió felhasználói is ezt a kettőt
  * várják – az ő mentett profiljuk így változatlan marad.
  */
@@ -116,6 +125,10 @@ export const DEFAULT_DIETS: DietSwitches = {
   lupin: false,
   vegan: false,
   vegetarian: false,
+  phenylalanine: false,
+  colours: false,
+  sweetener: false,
+  glutamate: false,
 };
 
 /** Az első (és sokaknál egyetlen) személy. */
@@ -209,6 +222,11 @@ export type Product = {
   labelTags: string[];
   /** OpenFoodFacts `ingredients_analysis_tags`, pl. `en:non-vegan` */
   analysisTags: string[];
+  /**
+   * OpenFoodFacts `additives_tags`, pl. `en:e951`. Az OFF az összetevő-szövegből
+   * ismeri fel az adalékanyagokat, a nevükből is („aszpartám” → E951).
+   */
+  additiveTags: string[];
   ingredientsText: string | null;
   /**
    * Melyik nyelven van az összetevő-szöveg, amit ténylegesen használunk.

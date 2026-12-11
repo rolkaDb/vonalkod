@@ -12,12 +12,14 @@ Expo (React Native), Android és iOS. Az adatok az
 ## Mit tud
 
 - **Vonalkód-beolvasás** kamerával, vagy kézi beírás
-- **17 étrend** külön kapcsolható: a 14 EU-ban kötelezően jelölt allergén,
-  plusz vegán és vegetáriánus. A tejnek kettő van: *laktóz* (a laktózmentes
+- **21 szűrő** külön kapcsolható: a 14 EU-ban kötelezően jelölt allergén, vegán
+  és vegetáriánus, és négy adalékanyag-csoport (fenilalanin fenilketonúriához,
+  a hat EU-figyelmeztetéses színezék, édesítőszerek, glutamátok). A tejnek kettő van: *laktóz* (a laktózmentes
   tejtermék rendben van) és *tejfehérje* (minden tejösszetevő tiltás, a
   laktózmentes címke nem számít)
 - **Saját kerülendők**: amit a beépített szűrők nem fednek le (pálmaolaj,
-  aszpartám, méz, kivi), összetett szavak belsejében is
+  aszpartám, méz, kivi), összetett szavak belsejében is. Az E-számot bármilyen
+  írásmóddal (E621, E 621) és az ismert nevén (nátrium-glutamát) is megtalálja
 - **Több személy**: a családban mindenkinek saját szűrői lehetnek (pl. Én:
   glutén, Panni: tejfehérje) – egy beolvasás mindenkiről dönt, név szerint
 - **Szigorú mód**: a „nyomokban tartalmazhatja" is tiltásnak számít
@@ -149,7 +151,7 @@ app/          képernyők (Expo Router)
 components/   megjelenítő elemek
 lib/
   diet.ts        a döntési logika
-  keywords.ts    a szótár, 17 étrendhez
+  keywords.ts    a szótár, 21 szűrőhöz
   text.ts        tokenizálás, ékezet-normalizálás
   openfoodfacts.ts
   translate.ts   n8n kliens a gépi fordításhoz

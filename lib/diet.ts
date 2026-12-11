@@ -1,3 +1,4 @@
+import { additiveByCode, parseECode, tagMatchesCode } from './additives';
 import { findCustomHits } from './custom';
 import { DIET_LABEL, KEYWORDS, KeywordSet } from './keywords';
 import { ProductNote } from './notes';
@@ -40,6 +41,8 @@ type Hit = {
   end: number;
 };
 
+const E_CODE = /^e\d{3,4}$/;
+
 type PrefixMatch = { keyword: string; kind: 'source' | 'uncertain' | 'exception' };
 
 /**
@@ -53,6 +56,9 @@ function longestPrefix(word: string, set: KeywordSet): PrefixMatch | null {
     for (const raw of list) {
       const keyword = normalize(raw);
       if (!word.startsWith(keyword)) continue;
+      // Az E-szám nem előtag: az „e110" nem találat az „e1105"-re (lizozim).
+      // Betű jöhet utána („e160a"), számjegy nem.
+      if (E_CODE.test(keyword) && /\d/.test(word.charAt(keyword.length))) continue;
       if (best === null || keyword.length > best.keyword.length) {
         best = { keyword, kind };
       }
@@ -217,6 +223,13 @@ function evaluateFromAnalysis(product: Product, diet: DietKey): Finding {
   };
 }
 
+/** `e951` → „E951 (aszpartám)”; ismeretlen névnél csak az E-szám. */
+function describeAdditive(code: string): string {
+  const upper = code.toUpperCase();
+  const known = additiveByCode(code);
+  return known ? `${upper} (${known.name})` : upper;
+}
+
 /** Egyetlen étrend kiértékelése egy termékre. */
 export function evaluateDiet(product: Product, diet: DietKey): Finding {
   const set = KEYWORDS[diet];
@@ -250,11 +263,15 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
   if (set.analysis) return evaluateFromAnalysis(product, diet);
 
   const allergens = product.allergenTags.filter((tag) => set.allergenTags.includes(tag));
+  const additives = set.additiveCodes.filter((code) =>
+    (product.additiveTags ?? []).some((tag) => tagMatchesCode(tag, code)),
+  );
   const hits = findHits(product.ingredientsText ?? '', set);
   const certain = hits.filter((hit) => hit.certain);
 
-  // 3. Deklarált allergén vagy egyértelmű összetevő.
-  if (allergens.length > 0 || certain.length > 0) {
+  // 3. Deklarált allergén, az adatbázis által felismert adalékanyag, vagy
+  //    egyértelmű összetevő.
+  if (allergens.length > 0 || additives.length > 0 || certain.length > 0) {
     const fromText = certain.length > 0;
     return {
       ...base,
@@ -264,10 +281,17 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
         ? translated
           ? 'A lefordított összetevők között szerepel.'
           : 'Az összetevők között szerepel.'
-        : 'A gyártó allergénként tünteti fel.',
+        : allergens.length > 0
+          ? 'A gyártó allergénként tünteti fel.'
+          : 'Az adatbázis szerint adalékanyagként tartalmazza.',
       // A nyers allergénkód (pl. „en:milk”) a felhasználónak semmit nem mond; az
-      // indoklás szövege már elmondja, honnan tudjuk.
-      evidence: fromText ? uniqueWords(certain) : [],
+      // indoklás szövege már elmondja, honnan tudjuk. Az E-számot viszont a
+      // csomagoláson is így keresi, ezért azt a nevével együtt mutatjuk.
+      evidence: fromText
+        ? uniqueWords(certain)
+        : allergens.length > 0
+          ? []
+          : additives.map(describeAdditive),
       spans: spansOf(certain),
     };
   }
@@ -351,6 +375,25 @@ export function evaluateCustom(product: Product, entries: string[]): Finding {
     Array.from(new Set(hits.map((hit) => hit.original.toLocaleLowerCase('hu'))));
 
   const hits = findCustomHits(product.ingredientsText ?? '', entries);
+
+  // Az E-számos bejegyzéseket az adatbázis adalékanyag-listájában is keressük:
+  // az OFF a nevekből is felismeri őket, olyanokból is, amiket mi nem ismerünk.
+  const tagged = entries
+    .map(parseECode)
+    .filter((code): code is string => code !== null)
+    .filter((code) => (product.additiveTags ?? []).some((tag) => tagMatchesCode(tag, code)));
+
+  if (hits.length === 0 && tagged.length > 0) {
+    return {
+      ...base,
+      source: 'data',
+      verdict: 'unsafe',
+      reason: 'Az adatbázis szerint adalékanyagként tartalmaz valamit a saját listádról.',
+      evidence: tagged.map(describeAdditive),
+      spans: [],
+    };
+  }
+
   if (hits.length > 0) {
     return {
       ...base,
@@ -515,6 +558,7 @@ export function effectiveProduct(
         traceTags: [],
         labelTags: [],
         analysisTags: [],
+        additiveTags: [],
         ingredientsText: null,
         ingredientsLang: null,
         translation: null,

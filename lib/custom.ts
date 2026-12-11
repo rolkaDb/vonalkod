@@ -1,3 +1,4 @@
+import { additiveByCode, parseECode } from './additives';
 import {
   NEGATION_AFTER,
   NEGATION_BEFORE,
@@ -6,7 +7,7 @@ import {
 } from './text';
 
 /**
- * Saját kerülendő szavak: amit a beépített 17 szűrő nem fed le (pálmaolaj,
+ * Saját kerülendő szavak: amit a beépített 21 szűrő nem fed le (pálmaolaj,
  * aszpartám, méz, egy ritka allergén). A felhasználó szabad szöveget ír be,
  * ezért itt minden óvatosabb, mint a gondosan összeállított szótárnál:
  * a túl rövid szavak csak szűken egyeznek, és a lista mérete korlátos.
@@ -75,6 +76,55 @@ export type CustomHit = {
   end: number;
 };
 
+/**
+ * Az adalék nevénél csak ezek a végződések jöhetnek a szó után („aszpartámot",
+ * „szorbittal"). Szabad előtag-egyezés itt veszélyes lenne: a „szorbit" a
+ * „szorbitán" emulgeálószert is megtalálná.
+ */
+const NAME_SUFFIXES = ['', 't', 'ot', 'et', 'at', 'al', 'el', 'tal', 'tel', 'val', 'vel', 's'];
+
+/** Az E-szám pontosan egyezik-e: az „e160" az „e160a"-t is, az „e110" az „e1105"-öt nem. */
+function codeMatches(token: string, code: string): boolean {
+  if (token === code) return true;
+  return /\d$/.test(code) && token.length === code.length + 1 && token.startsWith(code) &&
+    /[a-z]/.test(token.charAt(code.length));
+}
+
+type Matcher = (tokens: string[], at: number) => number;
+
+/** Hány szót fed le az egyezés az `at` pozíciótól (0 = nincs egyezés). */
+function matcherFor(entry: string): Matcher {
+  const code = parseECode(entry);
+  if (code === null) {
+    const parts = entryTokens(entry);
+    const single = parts.length === 1;
+    return (tokens, at) =>
+      parts.length > 0 &&
+      at + parts.length <= tokens.length &&
+      parts.every((part, k) => tokenMatches(tokens[at + k], part, single))
+        ? parts.length
+        : 0;
+  }
+
+  // E-szám: maga a kód, és ha ismerjük, az adalék nevei is.
+  const names = (additiveByCode(code)?.aliases ?? []).map((alias) => alias.split(' '));
+  return (tokens, at) => {
+    if (codeMatches(tokens[at], code)) return 1;
+    for (const name of names) {
+      if (at + name.length > tokens.length) continue;
+      const last = name.length - 1;
+      const ok = name.every((part, k) =>
+        k < last
+          ? tokens[at + k] === part
+          : tokens[at + k].startsWith(part) &&
+            NAME_SUFFIXES.includes(tokens[at + k].slice(part.length)),
+      );
+      if (ok) return name.length;
+    }
+    return 0;
+  };
+}
+
 function tokenMatches(token: string, part: string, single: boolean): boolean {
   if (single && part.length >= INFIX_MIN) return token.includes(part);
   if (part.length >= INFIX_MIN) return token.startsWith(part);
@@ -88,21 +138,25 @@ function tokenMatches(token: string, part: string, single: boolean): boolean {
  *
  * A tagadást ugyanúgy figyeljük, mint a beépített szűrőknél: a
  * „pálmaolajmentes" és a „pálmaolaj nélkül" nem találat.
+ *
+ * Az E-számot („E621", „E 621") pontosan keressük, és ha ismerjük az adalékot,
+ * a nevén is („nátrium-glutamát").
  */
 export function findCustomHits(text: string, entries: string[]): CustomHit[] {
   const tokens = tokenizeWithOffsets(text);
   const hits: CustomHit[] = [];
   const used = new Set<number>();
 
-  for (const entry of entries) {
-    const parts = entryTokens(entry);
-    if (parts.length === 0) continue;
-    const single = parts.length === 1;
+  const words = tokens.map((token) => token.text);
 
-    for (let i = 0; i + parts.length <= tokens.length; i++) {
+  for (const entry of entries) {
+    const match = matcherFor(entry);
+
+    for (let i = 0; i < tokens.length; i++) {
       if (used.has(i)) continue;
-      const last = i + parts.length - 1;
-      if (!parts.every((part, k) => tokenMatches(tokens[i + k].text, part, single))) continue;
+      const length = match(words, i);
+      if (length === 0) continue;
+      const last = i + length - 1;
 
       const lastWord = tokens[last].text;
       if (NEGATION_SUFFIX.some((suffix) => lastWord.endsWith(suffix))) continue;

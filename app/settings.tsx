@@ -40,6 +40,13 @@ const GROUPS: { key: DietGroup; title: string; note: string }[] = [
     title: 'Étrendi preferencia',
     note: 'Ezeket nem szótárból számoljuk, hanem az OpenFoodFacts saját besorolásából.',
   },
+  {
+    key: 'additive',
+    title: 'Adalékanyagok',
+    note:
+      'Nem „káros” lista: amire az EU külön jelölést ír elő, vagy amit sokan tudatosan ' +
+      'kerülnek. Egyéb E-számot a saját listádra vehetsz fel.',
+  },
 ];
 
 export default function SettingsScreen() {
@@ -361,7 +368,8 @@ function CustomSection({
       <Text style={styles.groupNote}>
         Amit a fenti szűrők nem fednek le: pl. pálmaolaj, aszpartám, méz, kivi. Az összetett
         szavakat is megtaláljuk – az „olaj” a „pálmaolajat” is. A szót úgy keressük, ahogy
-        beírtad: idegen nyelvű összetevőkhöz az idegen nevét is vedd fel (pl. „palm”).
+        beírtad: idegen nyelvű összetevőkhöz az idegen nevét is vedd fel (pl. „palm”). E-számot is
+        felvehetsz (pl. E415): azt bármilyen írásmóddal és az ismert nevén is megtaláljuk.
       </Text>
 
       <Card style={styles.card}>

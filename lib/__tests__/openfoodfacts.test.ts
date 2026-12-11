@@ -63,6 +63,7 @@ describe('toProduct', () => {
       traceTags: [],
       labelTags: [],
       analysisTags: [],
+      additiveTags: [],
       ingredientsText: null,
       ingredientsLang: null,
       // Fordítás csak külön körben készül, az adatbázis válaszában sosincs.

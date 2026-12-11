@@ -27,6 +27,7 @@ type RawProduct = {
   brands?: string;
   allergens_tags?: string[];
   traces_tags?: string[];
+  additives_tags?: string[];
   labels_tags?: string[];
   ingredients_text?: string;
   ingredients_text_hu?: string;
@@ -58,6 +59,7 @@ function toProduct(raw: RawProduct): Product {
     traceTags: raw.traces_tags ?? [],
     labelTags: raw.labels_tags ?? [],
     analysisTags: [],
+    additiveTags: raw.additives_tags ?? [],
     ingredientsText: ingredientsOf(raw) || null,
     ingredientsLang: langOf(raw),
     // A riport a nyers lefedettséget méri – gépi fordítás nélkül.

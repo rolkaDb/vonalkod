@@ -21,6 +21,7 @@ function product(overrides: Partial<Product> = {}): Product {
     traceTags: [],
     labelTags: [],
     analysisTags: [],
+    additiveTags: [],
     ingredientsText: null,
     ingredientsLang: 'hu',
     translation: null,

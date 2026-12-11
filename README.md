@@ -13,12 +13,14 @@ Expo (React Native), Android and iOS. Product data comes from the
 ## What it does
 
 - **Barcode scanning** with the camera, or type the code by hand
-- **17 diets**, each switched on separately: the 14 allergens the EU requires to
-  be declared, plus vegan and vegetarian. Milk has two: *lactose* (lactose-free
+- **21 filters**, each switched on separately: the 14 allergens the EU requires to
+  be declared, vegan and vegetarian, and four additive groups (phenylalanine for
+  PKU, the six colours with an EU warning, sweeteners, glutamates). Milk has two: *lactose* (lactose-free
   dairy is fine) and *milk protein* (any milk ingredient blocks, lactose-free
   labels don't count)
 - **Your own avoid list**: words the built-in filters don't cover (palm oil,
-  aspartame, honey, kiwi), matched inside compound words too
+  aspartame, honey, kiwi), matched inside compound words too. E-numbers work in
+  any spelling (E621, E 621) and by their known name (monosodium glutamate)
 - **Several people**: everyone in the family can have their own filters (e.g.
   Me: gluten, Panni: milk protein); one scan judges for all of them, by name
 - **Strict mode**: "may contain traces" counts as a block
@@ -165,7 +167,7 @@ app/          screens (Expo Router)
 components/   presentational components
 lib/
   diet.ts        the decision logic
-  keywords.ts    the dictionary, for 17 diets
+  keywords.ts    the dictionary, for 21 filters
   text.ts        tokenisation, accent normalisation
   openfoodfacts.ts
   translate.ts   n8n client for machine translation
