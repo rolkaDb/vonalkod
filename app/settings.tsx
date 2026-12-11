@@ -46,7 +46,13 @@ export default function SettingsScreen() {
   const activeCount = DIET_KEYS.filter((diet) => profile.diets[diet]).length;
 
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={styles.content}
+      // Nélküle nyitott billentyűzetnél a „Hozzáadás" első koppintása csak a
+      // billentyűzetet zárja be, és a szó nem kerül fel.
+      keyboardShouldPersistTaps="handled"
+    >
       <StatusBar style="dark" />
 
       <Text style={styles.lead}>
@@ -134,7 +140,8 @@ function CustomSection() {
       <Text style={styles.groupTitle}>Saját kerülendők</Text>
       <Text style={styles.groupNote}>
         Amit a fenti szűrők nem fednek le: pl. pálmaolaj, aszpartám, méz, kivi. Az összetett
-        szavakat is megtaláljuk – az „olaj” a „pálmaolajat” is.
+        szavakat is megtaláljuk – az „olaj” a „pálmaolajat” is. A szót úgy keressük, ahogy
+        beírtad: idegen nyelvű összetevőkhöz az idegen nevét is vedd fel (pl. „palm”).
       </Text>
 
       <Card style={styles.card}>
@@ -152,6 +159,8 @@ function CustomSection() {
             autoCorrect={false}
             autoCapitalize="none"
             returnKeyType="done"
+            // Enter után nyitva marad, így több szó gyorsan egymás után felvehető.
+            blurOnSubmit={false}
             accessibilityLabel="Saját kerülendő szó"
           />
           <Pressable
