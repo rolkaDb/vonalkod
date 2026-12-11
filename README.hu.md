@@ -18,6 +18,8 @@ Expo (React Native), Android és iOS. Az adatok az
   laktózmentes címke nem számít)
 - **Saját kerülendők**: amit a beépített szűrők nem fednek le (pálmaolaj,
   aszpartám, méz, kivi), összetett szavak belsejében is
+- **Több személy**: a családban mindenkinek saját szűrői lehetnek (pl. Én:
+  glutén, Panni: tejfehérje) – egy beolvasás mindenkiről dönt, név szerint
 - **Szigorú mód**: a „nyomokban tartalmazhatja" is tiltásnak számít
 - **Saját jegyzet**: amit a polc előtt elolvastál a csomagolásról, felülírja
   az adatbázist

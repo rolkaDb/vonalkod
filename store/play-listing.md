@@ -45,6 +45,10 @@ számít, csak a valódi tejmentesség.
 Saját kerülendő listát is megadhatsz: pálmaolaj, aszpartám, méz, kivi –
 bármit, amit a beépített szűrők nem fednek le.
 
+Az egész családnak: mindenki kaphat saját szűrőket (neked glutén, a gyereknek
+tejfehérje), és egy beolvasás mindenkiről dönt – név szerint látod, kinek jó
+és kinek nem.
+
 
 NÉGY VÁLASZ, ÉS AZ EGYIK A „NEM TUDOM”
 

@@ -19,6 +19,8 @@ Expo (React Native), Android and iOS. Product data comes from the
   labels don't count)
 - **Your own avoid list**: words the built-in filters don't cover (palm oil,
   aspartame, honey, kiwi), matched inside compound words too
+- **Several people**: everyone in the family can have their own filters (e.g.
+  Me: gluten, Panni: milk protein); one scan judges for all of them, by name
 - **Strict mode**: "may contain traces" counts as a block
 - **Personal notes**: what you read on the packaging in the shop overrides the
   database
