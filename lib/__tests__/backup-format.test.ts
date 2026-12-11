@@ -23,8 +23,9 @@ const entry: HistoryEntry = {
 
 function sample(): BackupData {
   const profile = parseProfile(null);
-  profile.diets.egg = true;
-  profile.strict = true;
+  profile.people[0].diets.egg = true;
+  profile.people[0].strict = true;
+  profile.people.push({ ...profile.people[0], id: 'p1', name: 'Panni', custom: ['méz'] });
 
   const note = { ...emptyNote('5998200000001', 'Zabkeksz'), comment: 'zabot tartalmaz' };
   note.diets.gluten = 'unsafe';
@@ -77,7 +78,7 @@ describe('parseBackup – rossz fájlok', () => {
 describe('parseBackup – hiányos, de használható fájl', () => {
   it('a hiányzó listák üresek lesznek, nem hiba', () => {
     const data = parseBackup('{"app":"mentes","version":1,"profile":{"diets":{"egg":true}}}');
-    expect(data.profile.diets.egg).toBe(true);
+    expect(data.profile.people[0].diets.egg).toBe(true);
     expect(data.history).toEqual([]);
     expect(data.notes).toEqual({});
     expect(data.favorites).toEqual({});
@@ -95,7 +96,7 @@ describe('parseBackup – hiányos, de használható fájl', () => {
 
   it('ismeretlen étrend-kulcsot nem enged be a profilba', () => {
     const data = parseBackup('{"app":"mentes","version":1,"profile":{"diets":{"kalapacs":true}}}');
-    expect(Object.keys(data.profile.diets)).not.toContain('kalapacs');
+    expect(Object.keys(data.profile.people[0].diets)).not.toContain('kalapacs');
   });
 });
 

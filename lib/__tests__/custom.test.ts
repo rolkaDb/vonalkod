@@ -8,7 +8,7 @@ import {
 import { evaluate, evaluateWithNote, verdictMap } from '../diet';
 import { emptyNote } from '../notes';
 import { parseProfile } from '../storage';
-import { DEFAULT_PROFILE, Product, Profile } from '../types';
+import { DEFAULT_PERSON, Product, DietProfile } from '../types';
 
 function product(overrides: Partial<Product> = {}): Product {
   return {
@@ -29,9 +29,9 @@ function product(overrides: Partial<Product> = {}): Product {
 }
 
 /** Csak a saját lista, beépített szűrő nélkül. */
-function customOnly(custom: string[], strict = false): Profile {
-  const diets = { ...DEFAULT_PROFILE.diets, gluten: false, lactose: false };
-  return { ...DEFAULT_PROFILE, diets, custom, strict };
+function customOnly(custom: string[], strict = false): DietProfile {
+  const diets = { ...DEFAULT_PERSON.diets, gluten: false, lactose: false };
+  return { ...DEFAULT_PERSON, diets, custom, strict };
 }
 
 const words = (text: string, entries: string[]) =>
@@ -149,11 +149,11 @@ describe('saját lista az ítéletben', () => {
 describe('saját lista mentése', () => {
   it('visszaolvassa és megtisztítja', () => {
     const raw = JSON.stringify({ diets: { gluten: true }, custom: ['méz', 'Méz', 7, 'aszpartám'] });
-    expect(parseProfile(raw).custom).toEqual(['méz', 'aszpartám']);
+    expect(parseProfile(raw).people[0].custom).toEqual(['méz', 'aszpartám']);
   });
 
   it('a régi mentésnél üres lista', () => {
-    expect(parseProfile(JSON.stringify({ gluten: true })).custom).toEqual([]);
-    expect(parseProfile(null).custom).toEqual([]);
+    expect(parseProfile(JSON.stringify({ gluten: true })).people[0].custom).toEqual([]);
+    expect(parseProfile(null).people[0].custom).toEqual([]);
   });
 });

@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { CUSTOM_LABEL, DIET_LABEL } from '../lib/keywords';
 import { isPlausibleBarcode } from '../lib/openfoodfacts';
+import { activePeople } from '../lib/people';
 import { useProfile } from '../lib/profile';
 import { colors, fonts, radius, spacing } from '../lib/theme';
 import { DIET_KEYS } from '../lib/types';
@@ -49,7 +50,14 @@ export default function ScannerScreen() {
     [router],
   );
 
-  const activeDiets = DIET_KEYS.filter((diet) => profile.diets[diet]);
+  // A figyelt személyek. Egynél a szűrők egyenként látszanak, mint eddig;
+  // többnél személyenként egy címke, a szűrők jeleivel.
+  const watched = activePeople(profile);
+  const single = watched.length === 1 ? watched[0] : null;
+  const activeDiets = single ? DIET_KEYS.filter((diet) => single.diets[diet]) : [];
+  const hasAnyFilter = watched.some(
+    (person) => person.custom.length > 0 || DIET_KEYS.some((diet) => person.diets[diet]),
+  );
 
   if (!permission) {
     return (
@@ -134,21 +142,39 @@ export default function ScannerScreen() {
             <Text style={styles.gearText}>⌨  Kód beírása</Text>
           </Pressable>
 
-          {activeDiets.length > 0 || profile.custom.length > 0 ? (
+          {hasAnyFilter ? (
             <View style={styles.chips}>
-              {activeDiets.map((diet) => (
-                <View key={diet} style={styles.chip}>
-                  <Text style={styles.chipText}>
-                    {DIET_LABEL[diet].emoji} {DIET_LABEL[diet].name}
-                  </Text>
-                </View>
-              ))}
-              {profile.custom.length > 0 && (
-                <View style={styles.chip}>
-                  <Text style={styles.chipText}>
-                    {CUSTOM_LABEL.emoji} {CUSTOM_LABEL.name} ({profile.custom.length})
-                  </Text>
-                </View>
+              {single ? (
+                <>
+                  {activeDiets.map((diet) => (
+                    <View key={diet} style={styles.chip}>
+                      <Text style={styles.chipText}>
+                        {DIET_LABEL[diet].emoji} {DIET_LABEL[diet].name}
+                      </Text>
+                    </View>
+                  ))}
+                  {single.custom.length > 0 && (
+                    <View style={styles.chip}>
+                      <Text style={styles.chipText}>
+                        {CUSTOM_LABEL.emoji} {CUSTOM_LABEL.name} ({single.custom.length})
+                      </Text>
+                    </View>
+                  )}
+                </>
+              ) : (
+                watched.map((person) => {
+                  const marks = DIET_KEYS.filter((diet) => person.diets[diet]).map(
+                    (diet) => DIET_LABEL[diet].emoji,
+                  );
+                  if (person.custom.length > 0) marks.push(CUSTOM_LABEL.emoji);
+                  return (
+                    <View key={person.id} style={styles.chip}>
+                      <Text style={styles.chipText}>
+                        {person.name}: {marks.length > 0 ? marks.join(' ') : '–'}
+                      </Text>
+                    </View>
+                  );
+                })
               )}
             </View>
           ) : (

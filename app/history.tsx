@@ -20,6 +20,7 @@ import { filterByDiet, HistoryEntry, searchEntries } from '../lib/history';
 import { DIET_LABEL } from '../lib/keywords';
 import { useLibrary } from '../lib/library';
 import { hasVerdict } from '../lib/notes';
+import { activePeople } from '../lib/people';
 import { useProfile } from '../lib/profile';
 import { colors, fonts, radius, spacing, verdictStyles } from '../lib/theme';
 import { DIET_KEYS, DietKey } from '../lib/types';
@@ -57,7 +58,10 @@ export default function HistoryScreen() {
 
   // Csak a bekapcsolt szűrőkre kínálunk gombot – 16 közül 14 sosem használt
   // gomb csak elveszi a helyet.
-  const filterable = DIET_KEYS.filter((diet) => profile.diets[diet]);
+  // Több személynél bármelyik figyelt személy szűrője számít.
+  const filterable = DIET_KEYS.filter((diet) =>
+    activePeople(profile).some((person) => person.diets[diet]),
+  );
 
   const base: HistoryEntry[] =
     tab === 'history' ? history : listByKind(favorites, tab === 'favorite' ? 'favorite' : 'avoid');

@@ -4,8 +4,8 @@ import { parseCache, ProductCache } from './cache';
 import { FavoriteMap, parseFavorites } from './favorites';
 import { HistoryEntry, parseHistory } from './history';
 import { NoteMap, parseNotes } from './notes';
-import { cleanCustomList } from './custom';
-import { DEFAULT_DIETS, DEFAULT_PROFILE, DIET_KEYS, Profile } from './types';
+import { profileFromJson } from './people';
+import { DEFAULT_PROFILE, Profile } from './types';
 
 const PROFILE_KEY = 'mentes.profile.v1';
 const HISTORY_KEY = 'mentes.history.v1';
@@ -14,41 +14,15 @@ const CACHE_KEY = 'mentes.cache.v1';
 const FAVORITES_KEY = 'mentes.favorites.v1';
 
 /**
- * Hiányzó vagy sérült mentésnél az alapértelmezett profillal indulunk, soha nem
- * dobunk hibát – a beállítás elvesztése nem ér egy összeomlást.
- *
- * Kétféle alakot olvas: a **régit**, ahol a mentés maga volt a kapcsolók
- * térképe (`{"gluten":true,…}`), és a mostanit, ahol a kapcsolók a `diets`
- * kulcs alatt vannak. A régi mentés némán átkerül az új alakra.
+ * A mentett beállítás visszaolvasása (a szabályok a `people.ts`-ben).
+ * Sérült JSON-nál az alapértelmezéssel indulunk, soha nem dobunk hibát.
  */
 export function parseProfile(raw: string | null): Profile {
-  const fallback = (): Profile => ({
-    diets: { ...DEFAULT_DIETS },
-    strict: DEFAULT_PROFILE.strict,
-    speak: DEFAULT_PROFILE.speak,
-    custom: [],
-  });
-
-  if (!raw) return fallback();
-
+  if (!raw) return profileFromJson(null);
   try {
-    const parsed = JSON.parse(raw) as Record<string, unknown>;
-    if (typeof parsed !== 'object' || parsed === null) return fallback();
-
-    const profile = fallback();
-    const legacy = typeof parsed.diets !== 'object' || parsed.diets === null;
-    const switches = (legacy ? parsed : (parsed.diets as Record<string, unknown>)) ?? {};
-
-    for (const key of DIET_KEYS) {
-      if (typeof switches[key] === 'boolean') profile.diets[key] = switches[key] as boolean;
-    }
-    if (typeof parsed.strict === 'boolean') profile.strict = parsed.strict;
-    if (typeof parsed.speak === 'boolean') profile.speak = parsed.speak;
-    if (Array.isArray(parsed.custom)) profile.custom = cleanCustomList(parsed.custom);
-
-    return profile;
+    return profileFromJson(JSON.parse(raw));
   } catch {
-    return fallback();
+    return profileFromJson(null);
   }
 }
 

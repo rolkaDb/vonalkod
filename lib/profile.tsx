@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 
 import { checkCustomWord } from './custom';
+import * as people from './people';
 import { loadProfile, saveProfile } from './storage';
 import { DEFAULT_PROFILE, DietKey, Profile } from './types';
 
@@ -8,12 +9,19 @@ type ProfileContextValue = {
   profile: Profile;
   /** Amíg false, az AsyncStorage-ból még nem olvastuk vissza a mentett állapotot. */
   ready: boolean;
-  toggleDiet: (diet: DietKey) => void;
-  /** A nem étrendhez kötött kapcsolók (szigorú mód, hangos visszajelzés). */
-  toggleOption: (option: 'strict' | 'speak') => void;
+  toggleDiet: (personId: string, diet: DietKey) => void;
+  toggleStrict: (personId: string) => void;
+  toggleSpeak: () => void;
   /** Saját kerülendő szó felvétele. Hibánál a hibaüzenetet adja vissza. */
-  addCustom: (word: string) => string | null;
-  removeCustom: (word: string) => void;
+  addCustom: (personId: string, word: string) => string | null;
+  removeCustom: (personId: string, word: string) => void;
+  /** Új személy. Sikernél az azonosítóját, hibánál `{ error }`-t ad vissza. */
+  addPerson: (name: string) => { id: string } | { error: string };
+  /** Hibánál a hibaüzenetet adja vissza. */
+  renamePerson: (personId: string, name: string) => string | null;
+  removePerson: (personId: string) => void;
+  /** Figyeljünk-e rá a beolvasásnál. */
+  toggleActive: (personId: string) => void;
   /** Mentésfájl visszatöltésekor: a teljes beállítás cseréje. */
   replaceProfile: (profile: Profile) => void;
 };
@@ -36,48 +44,102 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const toggleDiet = useCallback((diet: DietKey) => {
-    // A függvényalakot használjuk, hogy a callback ne függjön a profiltól,
-    // és a gyors egymás utáni koppintások ne írják felül egymást.
+  /**
+   * Minden módosítás ezen megy át. A függvényalak miatt a gyors egymás utáni
+   * koppintások nem írják felül egymást, és minden változás mentődik.
+   */
+  const change = useCallback((update: (current: Profile) => Profile) => {
     setProfile((current) => {
-      const next = { ...current, diets: { ...current.diets, [diet]: !current.diets[diet] } };
-      void saveProfile(next);
+      const next = update(current);
+      if (next !== current) void saveProfile(next);
       return next;
     });
   }, []);
 
-  const toggleOption = useCallback((option: 'strict' | 'speak') => {
-    setProfile((current) => {
-      const next = { ...current, [option]: !current[option] };
-      void saveProfile(next);
-      return next;
-    });
-  }, []);
-
-  const addCustom = useCallback(
-    (raw: string): string | null => {
-      // Az ellenőrzés a jelenlegi listán fut, hogy a hibaüzenet azonnal
-      // visszamehessen a beviteli mezőhöz.
-      const check = checkCustomWord(raw, profile.custom);
-      if (!check.ok) return check.message;
-      setProfile((current) => {
-        if (current.custom.includes(check.word)) return current;
-        const next = { ...current, custom: [...current.custom, check.word] };
-        void saveProfile(next);
-        return next;
-      });
-      return null;
-    },
-    [profile.custom],
+  const toggleDiet = useCallback(
+    (personId: string, diet: DietKey) =>
+      change((current) =>
+        people.updatePerson(current, personId, (person) => ({
+          ...person,
+          diets: { ...person.diets, [diet]: !person.diets[diet] },
+        })),
+      ),
+    [change],
   );
 
-  const removeCustom = useCallback((word: string) => {
-    setProfile((current) => {
-      const next = { ...current, custom: current.custom.filter((item) => item !== word) };
-      void saveProfile(next);
-      return next;
-    });
-  }, []);
+  const toggleStrict = useCallback(
+    (personId: string) =>
+      change((current) =>
+        people.updatePerson(current, personId, (person) => ({ ...person, strict: !person.strict })),
+      ),
+    [change],
+  );
+
+  const toggleSpeak = useCallback(
+    () => change((current) => ({ ...current, speak: !current.speak })),
+    [change],
+  );
+
+  // A hibát visszaadó műveletek a jelenlegi állapoton ellenőriznek, hogy az
+  // üzenet azonnal visszamehessen a beviteli mezőhöz.
+  const addCustom = useCallback(
+    (personId: string, raw: string): string | null => {
+      const person = people.findPerson(profile, personId);
+      const check = checkCustomWord(raw, person.custom);
+      if (!check.ok) return check.message;
+      change((current) =>
+        people.updatePerson(current, personId, (target) =>
+          target.custom.includes(check.word)
+            ? target
+            : { ...target, custom: [...target.custom, check.word] },
+        ),
+      );
+      return null;
+    },
+    [profile, change],
+  );
+
+  const removeCustom = useCallback(
+    (personId: string, word: string) =>
+      change((current) =>
+        people.updatePerson(current, personId, (person) => ({
+          ...person,
+          custom: person.custom.filter((item) => item !== word),
+        })),
+      ),
+    [change],
+  );
+
+  const addPerson = useCallback(
+    (name: string): { id: string } | { error: string } => {
+      const id = people.newPersonId();
+      const result = people.addPerson(profile, name, id);
+      if (typeof result === 'string') return { error: result };
+      change(() => result);
+      return { id };
+    },
+    [profile, change],
+  );
+
+  const renamePerson = useCallback(
+    (personId: string, name: string): string | null => {
+      const result = people.renamePerson(profile, personId, name);
+      if (typeof result === 'string') return result;
+      change(() => result);
+      return null;
+    },
+    [profile, change],
+  );
+
+  const removePerson = useCallback(
+    (personId: string) => change((current) => people.removePerson(current, personId)),
+    [change],
+  );
+
+  const toggleActive = useCallback(
+    (personId: string) => change((current) => people.toggleActive(current, personId)),
+    [change],
+  );
 
   const replaceProfile = useCallback((next: Profile) => {
     setProfile(next);
@@ -85,8 +147,34 @@ export function ProfileProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ profile, ready, toggleDiet, toggleOption, addCustom, removeCustom, replaceProfile }),
-    [profile, ready, toggleDiet, toggleOption, addCustom, removeCustom, replaceProfile],
+    () => ({
+      profile,
+      ready,
+      toggleDiet,
+      toggleStrict,
+      toggleSpeak,
+      addCustom,
+      removeCustom,
+      addPerson,
+      renamePerson,
+      removePerson,
+      toggleActive,
+      replaceProfile,
+    }),
+    [
+      profile,
+      ready,
+      toggleDiet,
+      toggleStrict,
+      toggleSpeak,
+      addCustom,
+      removeCustom,
+      addPerson,
+      renamePerson,
+      removePerson,
+      toggleActive,
+      replaceProfile,
+    ],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

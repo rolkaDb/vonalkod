@@ -14,6 +14,8 @@ import {
   Evidence,
   Finding,
   FindingSource,
+  DietProfile,
+  Person,
   Product,
   Profile,
   Verdict,
@@ -408,7 +410,7 @@ export function evaluateCustom(product: Product, entries: string[]): Finding {
   };
 }
 
-export function activeDiets(profile: Profile): DietKey[] {
+export function activeDiets(profile: DietProfile): DietKey[] {
   return DIET_KEYS.filter((diet) => profile.diets[diet]);
 }
 
@@ -433,7 +435,7 @@ export function applyStrict(findings: Finding[], strict: boolean): Finding[] {
 }
 
 /** A profilban bekapcsolt étrendek kiértékelése, sorrendben. */
-export function evaluate(product: Product, profile: Profile): Finding[] {
+export function evaluate(product: Product, profile: DietProfile): Finding[] {
   const findings = activeDiets(profile).map((diet) => evaluateDiet(product, diet));
   if (profile.custom.length > 0) findings.push(evaluateCustom(product, profile.custom));
   return applyStrict(findings, profile.strict);
@@ -536,7 +538,7 @@ export function effectiveProduct(
 export function evaluateWithNote(
   product: Product | null,
   note: ProductNote | null,
-  profile: Profile,
+  profile: DietProfile,
 ): Finding[] {
   const effective = effectiveProduct(product, note);
 
@@ -583,6 +585,60 @@ export function verdictMap(findings: Finding[]): Partial<Record<DietKey, Verdict
   for (const finding of findings) {
     // Az előzményszűrő étrendenként dolgozik; a saját lista nem étrend.
     if (finding.diet !== 'custom') map[finding.diet] = finding.verdict;
+  }
+  return map;
+}
+
+/** Egy személy ítélete egy termékre. */
+export type PersonResult = {
+  person: Person;
+  findings: Finding[];
+  overall: Verdict;
+};
+
+/**
+ * Minden figyelt személy kiértékelése. A felület egyetlen személynél
+ * pontosan úgy jelenik meg, mint a profilok előtt; többnél személyenként.
+ */
+export function evaluatePeople(
+  product: Product | null,
+  note: ProductNote | null,
+  profile: Profile,
+): PersonResult[] {
+  return profile.people
+    .filter((person) => person.active)
+    .map((person) => {
+      const findings = evaluateWithNote(product, note, person);
+      return { person, findings, overall: overallVerdict(findings) };
+    });
+}
+
+/**
+ * Az összesített ítélet: a legrosszabb személyé. Akinek egy szűrője sincs
+ * bekapcsolva, arról nincs mit mondani – az ő „nem tudom"-ja nem ronthatja el
+ * a többiek ítéletét.
+ */
+export function overallOfPeople(results: PersonResult[]): Verdict {
+  const judged = results.filter((result) => result.findings.length > 0);
+  if (judged.length === 0) return 'unknown';
+  return judged.reduce<Verdict>((acc, result) => worse(acc, result.overall), 'safe');
+}
+
+/**
+ * Étrendenkénti ítélet az előzményekhez, minden személyre együtt. Ugyanaz az
+ * étrend két személynél csak a szigorú mód miatt térhet el – ilyenkor a
+ * rosszabbat tesszük el, mert az előzményszűrő a „biztosan mentes" termékeket
+ * keresi.
+ */
+export function verdictMapOfPeople(results: PersonResult[]): Partial<Record<DietKey, Verdict>> {
+  const map: Partial<Record<DietKey, Verdict>> = {};
+  for (const result of results) {
+    for (const [diet, verdict] of Object.entries(verdictMap(result.findings)) as [
+      DietKey,
+      Verdict,
+    ][]) {
+      map[diet] = map[diet] === undefined ? verdict : worse(map[diet] as Verdict, verdict);
+    }
   }
   return map;
 }

@@ -13,18 +13,19 @@ import {
 
 import { Card } from '../../components/Card';
 import { Disclaimer } from '../../components/Disclaimer';
-import { FindingRow } from '../../components/FindingRow';
 import { IngredientsText } from '../../components/IngredientsText';
 import { MarkRow } from '../../components/MarkRow';
+import { PeopleResults } from '../../components/PeopleResults';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { VerdictCard } from '../../components/VerdictCard';
 import {
   effectiveProduct,
-  evaluateWithNote,
+  evaluatePeople,
   hasOwnFinding,
   hasTranslatedFinding,
-  overallVerdict,
-  verdictMap,
+  overallOfPeople,
+  PersonResult,
+  verdictMapOfPeople,
 } from '../../lib/diet';
 import { kindOf } from '../../lib/favorites';
 import { playFeedback } from '../../lib/feedback';
@@ -35,9 +36,10 @@ import { useLibrary } from '../../lib/library';
 import { hasVerdict } from '../../lib/notes';
 import { fetchProduct } from '../../lib/openfoodfacts';
 import { useProfile } from '../../lib/profile';
+import { summarize, summarizePeople } from '../../lib/summary';
 import { colors, fonts, radius, spacing, verdictStyles } from '../../lib/theme';
 import { needsTranslation, translateIngredients } from '../../lib/translate';
-import { Finding, Product, Verdict } from '../../lib/types';
+import { Product } from '../../lib/types';
 
 type State =
   | { kind: 'loading' }
@@ -45,26 +47,17 @@ type State =
   | { kind: 'found'; product: Product; offline: boolean; fetchedAt: string }
   | { kind: 'not_found'; offline: boolean; fetchedAt: string };
 
-function summarize(findings: Finding[], overall: Verdict): string {
-  // Csak azokat soroljuk fel, amik ténylegesen kiváltották az összesített ítéletet.
-  const decisive = findings.filter((finding) => finding.verdict === overall);
-  const names = decisive.map((finding) => findingLabel(finding.diet).name).join(' és ');
-
-  // Ha az ítéletet a saját jegyzet hozta, azt ki kell mondani: a felhasználó
-  // saját feltételezése nem keveredhet össze az adatbázis állításával.
-  const own = decisive.length > 0 && decisive.every((finding) => finding.source === 'note');
-  const from = own ? ' – a saját jegyzeted alapján' : '';
-
-  switch (overall) {
-    case 'unsafe':
-      return `${names} szempontjából nem megfelelő${from}.`;
-    case 'unknown':
-      return `${names}: ehhez a termékhez nincs elég adat.`;
-    case 'caution':
-      return `${names} szempontjából érdemes a csomagolást is megnézni${from}.`;
-    case 'safe':
-      return `${names} szempontjából rendben${from}.`;
-  }
+/** A megosztott szöveg ítélet-sorai: egy személynél szűrőnként, többnél személyenként. */
+function shareLines(results: PersonResult[]): string[] {
+  const line = (finding: PersonResult['findings'][number]) =>
+    `${findingLabel(finding.diet).name}: ${verdictStyles[finding.verdict].title}`;
+  if (results.length === 1) return results[0].findings.map((finding) => `• ${line(finding)}`);
+  return results
+    .filter((result) => result.findings.length > 0)
+    .flatMap((result) => [
+      `• ${result.person.name}: ${verdictStyles[result.overall].title}`,
+      ...result.findings.map((finding) => `   – ${line(finding)}`),
+    ]);
 }
 
 /** A „Ma"/„Tegnap" ragozható, a dátum nem – ezért külön ág mindegyiknek. */
@@ -168,8 +161,11 @@ export default function ProductScreen() {
 
   const product = state.kind === 'found' ? state.product : null;
   const resolved = state.kind === 'found' || state.kind === 'not_found';
-  const findings = resolved ? evaluateWithNote(product, note, profile) : [];
-  const overall = overallVerdict(findings);
+  // Minden figyelt személy a saját szűrői szerint; az összesített ítélet a
+  // legrosszabbjuké. Egy személynél ez pontosan a profilok előtti viselkedés.
+  const results = resolved ? evaluatePeople(product, note, profile) : [];
+  const findings = results.flatMap((result) => result.findings);
+  const overall = overallOfPeople(results);
 
   // Az előzménybe csak lezárult lekérdezést írunk – hálózati hibát nem.
   // A jegyzet változására szándékosan újra lefut: így a mentett ítélet frissül.
@@ -181,7 +177,7 @@ export default function ProductScreen() {
       brand: product?.brand ?? null,
       imageUrl: product?.imageUrl ?? null,
       verdict: overall,
-      verdicts: verdictMap(findings),
+      verdicts: verdictMapOfPeople(results),
       scannedAt: new Date().toISOString(),
     });
     // A `recordScan` és az `overall` szándékosan nincs a függőségek között:
@@ -244,7 +240,9 @@ export default function ProductScreen() {
       ? 'Nincs bekapcsolt szűrő – kapcsolj be legalább egyet a Szűrők alatt.'
       : missing && !hasOwnVerdict
         ? 'Ez a termék nincs az adatbázisban.'
-        : summarize(findings, overall);
+        : results.length === 1
+          ? summarize(findings, overall)
+          : summarizePeople(results, overall);
 
   // Ha az ítélet gépi fordításon áll, azt a kártya tetején is ki kell mondani –
   // ugyanúgy, ahogy a saját jegyzetből származó ítéletnél tesszük.
@@ -307,7 +305,7 @@ export default function ProductScreen() {
               brand: product?.brand ?? null,
               imageUrl: product?.imageUrl ?? null,
               verdict: overall,
-              verdicts: verdictMap(findings),
+              verdicts: verdictMapOfPeople(results),
               scannedAt: new Date().toISOString(),
             },
             kind,
@@ -315,16 +313,7 @@ export default function ProductScreen() {
         }
       />
 
-      {findings.length > 0 && (
-        <Card style={styles.findings}>
-          {findings.map((finding, index) => (
-            <View key={finding.diet}>
-              {index > 0 && <View style={styles.divider} />}
-              <FindingRow finding={finding} />
-            </View>
-          ))}
-        </Card>
-      )}
+      <PeopleResults results={results} />
 
       {note && note.comment.trim().length > 0 && (
         <Card style={styles.gap}>
@@ -397,9 +386,7 @@ export default function ProductScreen() {
             message: [
               `${title} — ${verdictStyles[overall].title}`,
               subtitle,
-              ...findings.map(
-                (finding) => `• ${findingLabel(finding.diet).name}: ${verdictStyles[finding.verdict].title}`,
-              ),
+              ...shareLines(results),
               `Vonalkód: ${code}`,
               '',
               'Az adatok az OpenFoodFacts közösségi adatbázisából származnak, ezért lehetnek hiányosak. Érzékenység esetén ellenőrizd a csomagolást is. (Mentes app)',
@@ -452,12 +439,6 @@ const styles = StyleSheet.create({
   productName: { fontFamily: fonts.displayMedium, fontSize: 21, color: colors.text },
   productSub: { fontSize: 14, color: colors.muted },
 
-  findings: { gap: spacing.md },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginVertical: spacing.md,
-  },
   gap: { gap: spacing.sm },
   sectionTitle: { fontSize: 13, fontWeight: '700', color: colors.muted, letterSpacing: 0.6 },
   body: { fontSize: 14, lineHeight: 21, color: colors.text },

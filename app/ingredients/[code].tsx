@@ -14,11 +14,11 @@ import {
 } from 'react-native';
 
 import { Card } from '../../components/Card';
-import { FindingRow } from '../../components/FindingRow';
 import { IngredientsText } from '../../components/IngredientsText';
+import { PeopleResults } from '../../components/PeopleResults';
 import { PrimaryButton } from '../../components/PrimaryButton';
 import { VerdictCard } from '../../components/VerdictCard';
-import { effectiveProduct, evaluateWithNote, overallVerdict } from '../../lib/diet';
+import { effectiveProduct, evaluatePeople, overallOfPeople } from '../../lib/diet';
 import { Highlight } from '../../lib/highlight';
 import { useLibrary } from '../../lib/library';
 import { emptyNote } from '../../lib/notes';
@@ -85,12 +85,13 @@ export default function IngredientsScreen() {
   const product = cached?.status === 'found' ? cached.product : null;
 
   // Élő kiértékelés gépelés közben: a logika tiszta függvény, elég gyors hozzá.
-  const { findings, overall, preview } = useMemo(() => {
+  const { results, findings, overall, preview } = useMemo(() => {
     const draft = { ...(note ?? emptyNote(code)), ingredients: text };
-    const result = evaluateWithNote(product, draft, profile);
+    const results = evaluatePeople(product, draft, profile);
     return {
-      findings: result,
-      overall: overallVerdict(result),
+      results,
+      findings: results.flatMap((result) => result.findings),
+      overall: overallOfPeople(results),
       preview: effectiveProduct(product, draft)?.ingredientsText ?? '',
     };
   }, [text, note, code, product, profile]);
@@ -155,16 +156,7 @@ export default function IngredientsScreen() {
           <>
             <VerdictCard verdict={overall} subtitle="A beírt összetevők alapján." fromNote />
 
-            {findings.length > 0 && (
-              <Card style={styles.findings}>
-                {findings.map((finding, index) => (
-                  <View key={finding.diet}>
-                    {index > 0 && <View style={styles.divider} />}
-                    <FindingRow finding={finding} />
-                  </View>
-                ))}
-              </Card>
-            )}
+            <PeopleResults results={results} />
 
             <Card style={styles.gap}>
               <Text style={styles.sectionTitle}>AMIT TALÁLTUNK A SZÖVEGBEN</Text>
@@ -215,12 +207,6 @@ const styles = StyleSheet.create({
     color: colors.text,
     backgroundColor: colors.bg,
     textAlignVertical: 'top',
-  },
-  findings: { gap: spacing.md },
-  divider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: colors.border,
-    marginVertical: spacing.md,
   },
   gap: { gap: spacing.sm },
   sectionTitle: { fontSize: 13, fontWeight: '700', color: colors.muted, letterSpacing: 0.6 },

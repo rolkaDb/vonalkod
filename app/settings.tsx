@@ -21,7 +21,8 @@ import { CUSTOM_LABEL, DIET_LABEL, DietGroup } from '../lib/keywords';
 import { useLibrary } from '../lib/library';
 import { useProfile } from '../lib/profile';
 import { colors, fonts, radius, spacing, verdictStyles } from '../lib/theme';
-import { DIET_KEYS, DietKey } from '../lib/types';
+import { findPerson } from '../lib/people';
+import { DIET_KEYS, DietKey, MAX_PEOPLE, PERSON_NAME_MAX } from '../lib/types';
 
 const GROUPS: { key: DietGroup; title: string; note: string }[] = [
   {
@@ -42,8 +43,13 @@ const GROUPS: { key: DietGroup; title: string; note: string }[] = [
 ];
 
 export default function SettingsScreen() {
-  const { profile, toggleDiet, toggleOption } = useProfile();
-  const activeCount = DIET_KEYS.filter((diet) => profile.diets[diet]).length;
+  const { profile, toggleDiet, toggleStrict, toggleSpeak } = useProfile();
+  // Akit éppen szerkesztünk. Törlés után (vagy ha nincs ilyen) az első személy.
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const person = findPerson(profile, selectedId);
+  const many = profile.people.length > 1;
+  const owner = many ? ` – ${person.name}` : '';
+  const activeCount = DIET_KEYS.filter((diet) => person.diets[diet]).length;
 
   return (
     <ScrollView
@@ -55,17 +61,27 @@ export default function SettingsScreen() {
     >
       <StatusBar style="dark" />
 
+      <PeopleSection selectedId={person.id} onSelect={setSelectedId} />
+
       <Text style={styles.lead}>
+        {many ? `${person.name} szűrői. ` : ''}
         Csak a bekapcsolt szűrőkre figyelmeztetünk, így nem kapsz fölösleges riasztást.
         {activeCount === 0 ? ' Jelenleg egy sincs bekapcsolva.' : ''}
       </Text>
 
       {GROUPS.map((group) => {
         const diets = DIET_KEYS.filter((diet) => DIET_LABEL[diet].group === group.key);
+        const note =
+          group.key === 'common' && many
+            ? 'Új személynél egy sincs bekapcsolva – válaszd ki, ami rá vonatkozik.'
+            : group.note;
         return (
           <View key={group.key} style={styles.group}>
-            <Text style={styles.groupTitle}>{group.title}</Text>
-            <Text style={styles.groupNote}>{group.note}</Text>
+            <Text style={styles.groupTitle}>
+              {group.title}
+              {owner}
+            </Text>
+            <Text style={styles.groupNote}>{note}</Text>
 
             <Card style={styles.card}>
               {diets.map((diet, index) => (
@@ -73,8 +89,8 @@ export default function SettingsScreen() {
                   {index > 0 && <View style={styles.divider} />}
                   <DietRow
                     diet={diet}
-                    value={profile.diets[diet]}
-                    onToggle={() => toggleDiet(diet)}
+                    value={person.diets[diet]}
+                    onToggle={() => toggleDiet(person.id, diet)}
                   />
                 </View>
               ))}
@@ -83,14 +99,10 @@ export default function SettingsScreen() {
         );
       })}
 
-      <CustomSection />
+      <CustomSection personId={person.id} custom={person.custom} owner={owner} />
 
       <View style={styles.group}>
-        <Text style={styles.groupTitle}>Hogyan jelezzen</Text>
-        <Text style={styles.groupNote}>
-          A rezgés mindig működik, és ítéletenként más – tiltásnál kettős, erős.
-        </Text>
-
+        <Text style={styles.groupTitle}>Szigorúság{owner}</Text>
         <Card style={styles.card}>
           <OptionRow
             emoji="⛔"
@@ -99,16 +111,26 @@ export default function SettingsScreen() {
               'A „nyomokban tartalmazhatja” is tiltásnak számít. ' +
               'Cöliákiánál és súlyos allergiánál ez a helyes beállítás.'
             }
-            value={profile.strict}
-            onToggle={() => toggleOption('strict')}
+            value={person.strict}
+            onToggle={() => toggleStrict(person.id)}
           />
-          <View style={styles.divider} />
+        </Card>
+      </View>
+
+      <View style={styles.group}>
+        <Text style={styles.groupTitle}>Hogyan jelezzen</Text>
+        <Text style={styles.groupNote}>
+          A rezgés mindig működik, és ítéletenként más – tiltásnál kettős, erős.
+          {many ? ' Ez a telefon beállítása, mindenkire érvényes.' : ''}
+        </Text>
+
+        <Card style={styles.card}>
           <OptionRow
             emoji="🔊"
             title="Hangos visszajelzés"
             note="Kimondja az ítéletet, hogy ne kelljen a képernyőre nézned. Boltban nem mindenki akarja, ezért alapból ki van kapcsolva."
             value={profile.speak}
-            onToggle={() => toggleOption('speak')}
+            onToggle={toggleSpeak}
           />
         </Card>
       </View>
@@ -121,23 +143,221 @@ export default function SettingsScreen() {
 }
 
 /**
- * Saját kerülendő szavak: amit a beépített szűrők nem fednek le.
- * A lista a profil része, így a mentésfájlba is bekerül.
+ * Személyek: kinek a szűrőit szerkesztjük, és kire figyeljünk a beolvasásnál.
+ * Egyetlen személynél csak a „Személy hozzáadása" sor látszik – aki nem
+ * használja, annak a képernyő olyan, mint a profilok előtt.
  */
-function CustomSection() {
-  const { profile, addCustom, removeCustom } = useProfile();
+function PeopleSection({
+  selectedId,
+  onSelect,
+}: {
+  selectedId: string;
+  onSelect: (id: string | null) => void;
+}) {
+  const { profile, addPerson, renamePerson, removePerson, toggleActive } = useProfile();
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const many = profile.people.length > 1;
+  const person = findPerson(profile, selectedId);
+  const full = profile.people.length >= MAX_PEOPLE;
+
+  const add = () => {
+    const result = addPerson(draft);
+    if ('error' in result) {
+      setError(result.error);
+      return;
+    }
+    setError(null);
+    setDraft('');
+    onSelect(result.id);
+  };
+
+  const remove = () =>
+    Alert.alert(
+      'Személy törlése',
+      `${person.name} szűrői és saját listája törlődik. Az előzmények megmaradnak.`,
+      [
+        { text: 'Mégsem', style: 'cancel' },
+        {
+          text: 'Törlés',
+          style: 'destructive',
+          onPress: () => {
+            removePerson(person.id);
+            onSelect(null);
+          },
+        },
+      ],
+    );
+
+  return (
+    <View style={styles.group}>
+      <Text style={styles.groupTitle}>Kire figyeljünk?</Text>
+      <Text style={styles.groupNote}>
+        {many
+          ? 'Mindenkinek saját szűrői vannak, és egy beolvasás mindenkiről dönt, akit figyelünk. Koppints egy névre a szűrői szerkesztéséhez.'
+          : 'Ha a családban másnak más kell (pl. a gyereknek tejfehérje), vegyél fel új személyt: egy beolvasás mindenkiről dönt.'}
+      </Text>
+
+      {many && (
+        <View style={styles.chips}>
+          {profile.people.map((item) => {
+            const selected = item.id === person.id;
+            return (
+              <Pressable
+                key={item.id}
+                onPress={() => onSelect(item.id)}
+                accessibilityRole="tab"
+                accessibilityState={{ selected }}
+                accessibilityLabel={`${item.name}${item.active ? '' : ', most nem figyeljük'}`}
+                style={({ pressed }) => [
+                  styles.personChip,
+                  selected && styles.personChipSelected,
+                  !item.active && styles.personChipPaused,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={[styles.personChipText, selected && styles.personChipTextSelected]}>
+                  {item.active ? '' : '⏸ '}
+                  {item.name}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      )}
+
+      <Card style={styles.card}>
+        {many && (
+          <>
+            <PersonName key={person.id} personId={person.id} name={person.name} onRename={renamePerson} />
+            <View style={styles.divider} />
+            <OptionRow
+              emoji="👀"
+              title="Figyeljünk rá"
+              note={
+                person.active
+                  ? 'A beolvasásnál az ő szűrői is számítanak.'
+                  : 'Most kimarad – pl. ha ma nem neki vásárolsz. A beállításai megmaradnak.'
+              }
+              value={person.active}
+              onToggle={() => toggleActive(person.id)}
+            />
+            <View style={styles.divider} />
+          </>
+        )}
+
+        {full ? (
+          <Text style={styles.rowNote}>Legfeljebb {MAX_PEOPLE} személy lehet.</Text>
+        ) : (
+          <View style={styles.addRow}>
+            <TextInput
+              value={draft}
+              onChangeText={(text) => {
+                setDraft(text);
+                if (error) setError(null);
+              }}
+              onSubmitEditing={add}
+              placeholder="Új személy neve"
+              placeholderTextColor={colors.muted}
+              style={styles.input}
+              maxLength={PERSON_NAME_MAX}
+              returnKeyType="done"
+              accessibilityLabel="Új személy neve"
+            />
+            <Pressable
+              onPress={add}
+              accessibilityRole="button"
+              accessibilityLabel="Személy hozzáadása"
+              style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+            >
+              <Text style={styles.addButtonText}>Hozzáadás</Text>
+            </Pressable>
+          </View>
+        )}
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        {many && (
+          <Pressable
+            onPress={remove}
+            accessibilityRole="button"
+            accessibilityLabel={`${person.name} törlése`}
+            style={({ pressed }) => [styles.removeLink, pressed && styles.pressed]}
+          >
+            <Text style={styles.removeText}>{person.name} törlése</Text>
+          </Pressable>
+        )}
+      </Card>
+    </View>
+  );
+}
+
+/** A kiválasztott személy neve – szerkeszthető, a billentyűzet bezárásakor ment. */
+function PersonName({
+  personId,
+  name,
+  onRename,
+}: {
+  personId: string;
+  name: string;
+  onRename: (personId: string, name: string) => string | null;
+}) {
+  const [draft, setDraft] = useState(name);
+  const [error, setError] = useState<string | null>(null);
+
+  const commit = () => {
+    if (draft.trim() === name) return;
+    const message = onRename(personId, draft);
+    setError(message);
+    if (message !== null) setDraft(name);
+  };
+
+  return (
+    <View style={styles.nameBlock}>
+      <Text style={styles.rowNote}>Név</Text>
+      <TextInput
+        value={draft}
+        onChangeText={(text) => {
+          setDraft(text);
+          if (error) setError(null);
+        }}
+        onEndEditing={commit}
+        onSubmitEditing={commit}
+        style={styles.input}
+        maxLength={PERSON_NAME_MAX}
+        returnKeyType="done"
+        accessibilityLabel="A személy neve"
+      />
+      {error && <Text style={styles.error}>{error}</Text>}
+    </View>
+  );
+}
+
+/**
+ * Saját kerülendő szavak: amit a beépített szűrők nem fednek le.
+ * A lista a személy része, így a mentésfájlba is bekerül.
+ */
+function CustomSection({
+  personId,
+  custom,
+  owner,
+}: {
+  personId: string;
+  custom: string[];
+  owner: string;
+}) {
+  const { addCustom, removeCustom } = useProfile();
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
 
   const add = () => {
-    const message = addCustom(draft);
+    const message = addCustom(personId, draft);
     setError(message);
     if (message === null) setDraft('');
   };
 
   return (
     <View style={styles.group}>
-      <Text style={styles.groupTitle}>Saját kerülendők</Text>
+      <Text style={styles.groupTitle}>Saját kerülendők{owner}</Text>
       <Text style={styles.groupNote}>
         Amit a fenti szűrők nem fednek le: pl. pálmaolaj, aszpartám, méz, kivi. Az összetett
         szavakat is megtaláljuk – az „olaj” a „pálmaolajat” is. A szót úgy keressük, ahogy
@@ -174,14 +394,14 @@ function CustomSection() {
         </View>
         {error && <Text style={styles.error}>{error}</Text>}
 
-        {profile.custom.length === 0 ? (
+        {custom.length === 0 ? (
           <Text style={styles.rowNote}>Még nincs saját szavad.</Text>
         ) : (
           <View style={styles.chips}>
-            {profile.custom.map((word) => (
+            {custom.map((word) => (
               <Pressable
                 key={word}
-                onPress={() => removeCustom(word)}
+                onPress={() => removeCustom(personId, word)}
                 accessibilityRole="button"
                 accessibilityLabel={`${word} törlése a listáról`}
                 style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
@@ -193,9 +413,9 @@ function CustomSection() {
             ))}
           </View>
         )}
-        {profile.custom.length > 0 && (
+        {custom.length > 0 && (
           <Text style={styles.rowNote}>
-            {CUSTOM_LABEL.emoji} {profile.custom.length}/{CUSTOM_MAX_WORDS} szó. Törléshez koppints
+            {CUSTOM_LABEL.emoji} {custom.length}/{CUSTOM_MAX_WORDS} szó. Törléshez koppints
             rá.
           </Text>
         )}
@@ -418,4 +638,19 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 14, color: colors.text },
   chipRemove: { fontSize: 13, color: colors.muted },
   pressed: { opacity: 0.6 },
+  personChip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 8,
+  },
+  personChipSelected: { backgroundColor: colors.accent, borderColor: colors.accent },
+  personChipPaused: { borderStyle: 'dashed' },
+  personChipText: { fontSize: 15, color: colors.text, fontWeight: '600' },
+  personChipTextSelected: { color: colors.onDark },
+  nameBlock: { gap: spacing.xs },
+  removeLink: { alignSelf: 'flex-start', paddingVertical: spacing.xs },
+  removeText: { fontSize: 14, color: verdictStyles.unsafe.fg, fontWeight: '600' },
 });

@@ -48,21 +48,49 @@ export const DIET_KEYS: DietKey[] = [
 
 export type DietSwitches = Record<DietKey, boolean>;
 
-export type Profile = {
-  /** Amit a felhasználó figyeltet. */
+/** Amire egy ember ítélete épül: a szűrői, a saját listája és a szigorú mód. */
+export type DietProfile = {
+  /** Amit figyeltet. */
   diets: DietSwitches;
   /**
    * Szigorú mód: a „nyomokban tartalmazhatja" is tiltásnak számít.
    * Cöliákiásoknál és súlyos allergiánál a nyomnyi mennyiség is kizáró.
    */
   strict: boolean;
-  /** Hangos visszajelzés – alapból ki, mert boltban nem mindenki akarja. */
-  speak: boolean;
   /**
    * Saját kerülendő szavak (pl. „pálmaolaj", „aszpartám"), ahogy a felhasználó
    * beírta. Üres lista = nincs saját szűrő.
    */
   custom: string[];
+};
+
+/**
+ * Egy családtag (vagy maga a felhasználó). Mindenkinek saját szűrői vannak:
+ * a gyerek tejfehérje-allergiás, az anya gluténérzékeny – egy beolvasás
+ * mindkettőjükről dönt.
+ */
+export type Person = DietProfile & {
+  /** Állandó azonosító – a név átnevezhető, ez nem. */
+  id: string;
+  name: string;
+  /**
+   * Figyelünk-e rá a beolvasásnál. Ha ma csak a gyereknek vásárolsz, a
+   * többiek kikapcsolhatók, és nem pirosítanak be fölöslegesen.
+   */
+  active: boolean;
+};
+
+export const MAX_PEOPLE = 6;
+export const PERSON_NAME_MAX = 20;
+
+/**
+ * Az app teljes beállítása. Egyetlen személynél a felület pontosan olyan,
+ * mintha nem is lennének profilok.
+ */
+export type Profile = {
+  people: Person[];
+  /** Hangos visszajelzés – a telefon beállítása, nem személyé. Alapból ki. */
+  speak: boolean;
 };
 
 /**
@@ -90,11 +118,19 @@ export const DEFAULT_DIETS: DietSwitches = {
   vegetarian: false,
 };
 
-export const DEFAULT_PROFILE: Profile = {
+/** Az első (és sokaknál egyetlen) személy. */
+export const DEFAULT_PERSON: Person = {
+  id: 'en',
+  name: 'Én',
   diets: DEFAULT_DIETS,
   strict: false,
-  speak: false,
   custom: [],
+  active: true,
+};
+
+export const DEFAULT_PROFILE: Profile = {
+  people: [DEFAULT_PERSON],
+  speak: false,
 };
 
 /**

@@ -10,7 +10,7 @@ import {
   worse,
 } from '../diet';
 import { emptyNote, hasVerdict } from '../notes';
-import { DEFAULT_PROFILE, DietKey, Product, Profile } from '../types';
+import { DEFAULT_PERSON, DietKey, Product, DietProfile } from '../types';
 
 function product(overrides: Partial<Product> = {}): Product {
   return {
@@ -31,13 +31,13 @@ function product(overrides: Partial<Product> = {}): Product {
 }
 
 /** A tesztek zöme két szűrővel dolgozik; a többit külön kapcsoljuk be. */
-function only(...diets: DietKey[]): Profile {
-  const switches = { ...DEFAULT_PROFILE.diets, gluten: false, lactose: false };
+function only(...diets: DietKey[]): DietProfile {
+  const switches = { ...DEFAULT_PERSON.diets, gluten: false, lactose: false };
   for (const diet of diets) switches[diet] = true;
-  return { ...DEFAULT_PROFILE, diets: switches };
+  return { ...DEFAULT_PERSON, diets: switches };
 }
 
-function strictly(...diets: DietKey[]): Profile {
+function strictly(...diets: DietKey[]): DietProfile {
   return { ...only(...diets), strict: true };
 }
 
@@ -254,7 +254,7 @@ describe('tejfehérje (teljesen tejmentes)', () => {
   });
 
   it('alapból ki van kapcsolva', () => {
-    expect(DEFAULT_PROFILE.diets.milk).toBe(false);
+    expect(DEFAULT_PERSON.diets.milk).toBe(false);
   });
 });
 

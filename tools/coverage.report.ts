@@ -13,7 +13,7 @@
 import { readFileSync } from 'node:fs';
 
 import { evaluate, overallVerdict } from '../lib/diet';
-import { DEFAULT_PROFILE, Product, Verdict } from '../lib/types';
+import { DEFAULT_PERSON, Product, Verdict } from '../lib/types';
 
 const SAMPLE_PATH =
   process.env.SAMPLE ??
@@ -102,8 +102,8 @@ describe('lefedettség a magyar boltláncok saját márkáin', () => {
       const hasTags = product.allergenTags.length > 0;
       const isHungarian = product.ingredientsLang === 'hu';
 
-      // Alapértelmezett profil: glutén + tej.
-      const verdict = overallVerdict(evaluate(product, DEFAULT_PROFILE));
+      // Alapértelmezett személy: glutén + laktóz.
+      const verdict = overallVerdict(evaluate(product, DEFAULT_PERSON));
 
       for (const target of [row, all]) {
         target.total++;
