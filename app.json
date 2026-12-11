@@ -19,7 +19,7 @@
     },
     "android": {
       "package": "com.rolkadb.mentes",
-      "versionCode": 5,
+      "versionCode": 6,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#3D7A5A"
