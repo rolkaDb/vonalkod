@@ -17,6 +17,8 @@ Expo (React Native), Android and iOS. Product data comes from the
   be declared, plus vegan and vegetarian. Milk has two: *lactose* (lactose-free
   dairy is fine) and *milk protein* (any milk ingredient blocks, lactose-free
   labels don't count)
+- **Your own avoid list**: words the built-in filters don't cover (palm oil,
+  aspartame, honey, kiwi), matched inside compound words too
 - **Strict mode**: "may contain traces" counts as a block
 - **Personal notes**: what you read on the packaging in the shop overrides the
   database

@@ -7,7 +7,7 @@ import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PrimaryButton } from '../components/PrimaryButton';
-import { DIET_LABEL } from '../lib/keywords';
+import { CUSTOM_LABEL, DIET_LABEL } from '../lib/keywords';
 import { isPlausibleBarcode } from '../lib/openfoodfacts';
 import { useProfile } from '../lib/profile';
 import { colors, fonts, radius, spacing } from '../lib/theme';
@@ -134,7 +134,7 @@ export default function ScannerScreen() {
             <Text style={styles.gearText}>⌨  Kód beírása</Text>
           </Pressable>
 
-          {activeDiets.length > 0 ? (
+          {activeDiets.length > 0 || profile.custom.length > 0 ? (
             <View style={styles.chips}>
               {activeDiets.map((diet) => (
                 <View key={diet} style={styles.chip}>
@@ -143,6 +143,13 @@ export default function ScannerScreen() {
                   </Text>
                 </View>
               ))}
+              {profile.custom.length > 0 && (
+                <View style={styles.chip}>
+                  <Text style={styles.chipText}>
+                    {CUSTOM_LABEL.emoji} {CUSTOM_LABEL.name} ({profile.custom.length})
+                  </Text>
+                </View>
+              )}
             </View>
           ) : (
             <Text style={styles.noFilter}>

@@ -30,7 +30,7 @@ import { kindOf } from '../../lib/favorites';
 import { playFeedback } from '../../lib/feedback';
 import { formatScanDate } from '../../lib/format';
 import { Highlight } from '../../lib/highlight';
-import { DIET_LABEL } from '../../lib/keywords';
+import { findingLabel } from '../../lib/keywords';
 import { useLibrary } from '../../lib/library';
 import { hasVerdict } from '../../lib/notes';
 import { fetchProduct } from '../../lib/openfoodfacts';
@@ -48,7 +48,7 @@ type State =
 function summarize(findings: Finding[], overall: Verdict): string {
   // Csak azokat soroljuk fel, amik ténylegesen kiváltották az összesített ítéletet.
   const decisive = findings.filter((finding) => finding.verdict === overall);
-  const names = decisive.map((finding) => DIET_LABEL[finding.diet].name).join(' és ');
+  const names = decisive.map((finding) => findingLabel(finding.diet).name).join(' és ');
 
   // Ha az ítéletet a saját jegyzet hozta, azt ki kell mondani: a felhasználó
   // saját feltételezése nem keveredhet össze az adatbázis állításával.
@@ -398,7 +398,7 @@ export default function ProductScreen() {
               `${title} — ${verdictStyles[overall].title}`,
               subtitle,
               ...findings.map(
-                (finding) => `• ${DIET_LABEL[finding.diet].name}: ${verdictStyles[finding.verdict].title}`,
+                (finding) => `• ${findingLabel(finding.diet).name}: ${verdictStyles[finding.verdict].title}`,
               ),
               `Vonalkód: ${code}`,
               '',

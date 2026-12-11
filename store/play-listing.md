@@ -42,6 +42,9 @@ A laktóz és a tejfehérje külön szűrő: laktózérzékenynek a laktózmente
 rendben van, tejfehérje-allergiásnak nem – ott a „laktózmentes” jelölés nem
 számít, csak a valódi tejmentesség.
 
+Saját kerülendő listát is megadhatsz: pálmaolaj, aszpartám, méz, kivi –
+bármit, amit a beépített szűrők nem fednek le.
+
 
 NÉGY VÁLASZ, ÉS AZ EGYIK A „NEM TUDOM”
 

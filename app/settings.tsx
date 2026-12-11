@@ -1,16 +1,26 @@
 import { StatusBar } from 'expo-status-bar';
 import React, { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { Card } from '../components/Card';
 import { Disclaimer } from '../components/Disclaimer';
 import { PrimaryButton } from '../components/PrimaryButton';
 import { BackupError, pickBackup, saveBackupToFolder, shareBackup } from '../lib/backup';
 import { describeBackup } from '../lib/backup-format';
-import { DIET_LABEL, DietGroup } from '../lib/keywords';
+import { CUSTOM_MAX_WORDS } from '../lib/custom';
+import { CUSTOM_LABEL, DIET_LABEL, DietGroup } from '../lib/keywords';
 import { useLibrary } from '../lib/library';
 import { useProfile } from '../lib/profile';
-import { colors, fonts, radius, spacing } from '../lib/theme';
+import { colors, fonts, radius, spacing, verdictStyles } from '../lib/theme';
 import { DIET_KEYS, DietKey } from '../lib/types';
 
 const GROUPS: { key: DietGroup; title: string; note: string }[] = [
@@ -67,6 +77,8 @@ export default function SettingsScreen() {
         );
       })}
 
+      <CustomSection />
+
       <View style={styles.group}>
         <Text style={styles.groupTitle}>Hogyan jelezzen</Text>
         <Text style={styles.groupNote}>
@@ -99,6 +111,87 @@ export default function SettingsScreen() {
 
       <Disclaimer />
     </ScrollView>
+  );
+}
+
+/**
+ * Saját kerülendő szavak: amit a beépített szűrők nem fednek le.
+ * A lista a profil része, így a mentésfájlba is bekerül.
+ */
+function CustomSection() {
+  const { profile, addCustom, removeCustom } = useProfile();
+  const [draft, setDraft] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const add = () => {
+    const message = addCustom(draft);
+    setError(message);
+    if (message === null) setDraft('');
+  };
+
+  return (
+    <View style={styles.group}>
+      <Text style={styles.groupTitle}>Saját kerülendők</Text>
+      <Text style={styles.groupNote}>
+        Amit a fenti szűrők nem fednek le: pl. pálmaolaj, aszpartám, méz, kivi. Az összetett
+        szavakat is megtaláljuk – az „olaj” a „pálmaolajat” is.
+      </Text>
+
+      <Card style={styles.card}>
+        <View style={styles.addRow}>
+          <TextInput
+            value={draft}
+            onChangeText={(text) => {
+              setDraft(text);
+              if (error) setError(null);
+            }}
+            onSubmitEditing={add}
+            placeholder="Új szó"
+            placeholderTextColor={colors.muted}
+            style={styles.input}
+            autoCorrect={false}
+            autoCapitalize="none"
+            returnKeyType="done"
+            accessibilityLabel="Saját kerülendő szó"
+          />
+          <Pressable
+            onPress={add}
+            accessibilityRole="button"
+            accessibilityLabel="Szó hozzáadása"
+            style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
+          >
+            <Text style={styles.addButtonText}>Hozzáadás</Text>
+          </Pressable>
+        </View>
+        {error && <Text style={styles.error}>{error}</Text>}
+
+        {profile.custom.length === 0 ? (
+          <Text style={styles.rowNote}>Még nincs saját szavad.</Text>
+        ) : (
+          <View style={styles.chips}>
+            {profile.custom.map((word) => (
+              <Pressable
+                key={word}
+                onPress={() => removeCustom(word)}
+                accessibilityRole="button"
+                accessibilityLabel={`${word} törlése a listáról`}
+                style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+              >
+                <Text style={styles.chipText}>
+                  {word}  <Text style={styles.chipRemove}>✕</Text>
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        )}
+        {profile.custom.length > 0 && (
+          <Text style={styles.rowNote}>
+            {CUSTOM_LABEL.emoji} {profile.custom.length}/{CUSTOM_MAX_WORDS} szó. Törléshez koppints
+            rá.
+          </Text>
+        )}
+      </Card>
+    </View>
   );
 }
 
@@ -284,4 +377,36 @@ const styles = StyleSheet.create({
   rowBody: { flex: 1, gap: 2 },
   rowTitle: { fontFamily: fonts.displayMedium, fontSize: 18, color: colors.text },
   rowNote: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  addRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bg,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 9,
+    fontSize: 15,
+    color: colors.text,
+  },
+  addButton: {
+    borderRadius: radius.pill,
+    backgroundColor: colors.accent,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
+  },
+  addButtonText: { color: colors.onDark, fontSize: 15, fontWeight: '600' },
+  error: { fontSize: 13, color: verdictStyles.unsafe.fg },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: radius.pill,
+    backgroundColor: colors.bgDeep,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+  },
+  chipText: { fontSize: 14, color: colors.text },
+  chipRemove: { fontSize: 13, color: colors.muted },
+  pressed: { opacity: 0.6 },
 });

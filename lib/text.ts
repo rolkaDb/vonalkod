@@ -75,3 +75,10 @@ export function tokenizeWithOffsets(input: string): Token[] {
 export function tokenize(input: string): string[] {
   return tokenizeWithOffsets(input).map((token) => token.text);
 }
+
+/** Tagadó szó a kulcsszó UTÁN: „glutén mentes", „gluten free", „glutén nélkül". */
+export const NEGATION_AFTER = new Set(['mentes', 'free', 'nelkul']);
+/** Tagadó szó a kulcsszó ELŐTT: „sans gluten", „ohne Gluten", „non-dairy". */
+export const NEGATION_BEFORE = new Set(['sans', 'ohne', 'non']);
+/** Tagadó végződés egybeírva: „gluténmentes", „lactosefree", „glutenfrei". */
+export const NEGATION_SUFFIX = ['mentes', 'free', 'frei'];

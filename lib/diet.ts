@@ -1,6 +1,13 @@
+import { findCustomHits } from './custom';
 import { DIET_LABEL, KEYWORDS, KeywordSet } from './keywords';
 import { ProductNote } from './notes';
-import { normalize, tokenizeWithOffsets } from './text';
+import {
+  NEGATION_AFTER,
+  NEGATION_BEFORE,
+  NEGATION_SUFFIX,
+  normalize,
+  tokenizeWithOffsets,
+} from './text';
 import {
   DIET_KEYS,
   DietKey,
@@ -55,12 +62,6 @@ function longestPrefix(word: string, set: KeywordSet): PrefixMatch | null {
   return best;
 }
 
-/** Tagadó szó a kulcsszó UTÁN: „glutén mentes", „gluten free", „glutén nélkül". */
-const NEGATION_AFTER = new Set(['mentes', 'free', 'nelkul']);
-/** Tagadó szó a kulcsszó ELŐTT: „sans gluten", „ohne Gluten", „non-dairy". */
-const NEGATION_BEFORE = new Set(['sans', 'ohne', 'non']);
-/** Tagadó végződés egybeírva: „gluténmentes", „lactosefree", „glutenfrei". */
-const NEGATION_SUFFIX = ['mentes', 'free', 'frei'];
 
 /**
  * Végigmegy az összetevő-szavakon és összegyűjti a találatokat, az EREDETI
@@ -333,6 +334,80 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
   };
 }
 
+/**
+ * A saját kerülendő szavak kiértékelése. Ugyanazt az ítéletskálát használja,
+ * mint a beépített szűrők, de csak az összetevő-szövegből dolgozik: a
+ * gyártói címkék és az OFF allergénkódjai a saját szavakról nem mondanak
+ * semmit.
+ */
+export function evaluateCustom(product: Product, entries: string[]): Finding {
+  const translated = (product.translation ?? null) !== null;
+  const textSource: FindingSource = translated ? 'translation' : 'data';
+  const base = { diet: 'custom' as const };
+
+  const unique = (hits: { original: string }[]) =>
+    Array.from(new Set(hits.map((hit) => hit.original.toLocaleLowerCase('hu'))));
+
+  const hits = findCustomHits(product.ingredientsText ?? '', entries);
+  if (hits.length > 0) {
+    return {
+      ...base,
+      source: textSource,
+      verdict: 'unsafe',
+      reason: translated
+        ? 'A lefordított összetevők között szerepel a saját listádról.'
+        : 'Az összetevők között szerepel a saját listádról.',
+      evidence: unique(hits),
+      spans: hits.map((hit) => ({ text: hit.original, start: hit.start, end: hit.end })),
+    };
+  }
+
+  const traceHits = findCustomHits(product.translation?.traces ?? '', entries);
+  if (traceHits.length > 0) {
+    return {
+      ...base,
+      source: textSource,
+      verdict: 'caution',
+      reason: 'Nyomokban tartalmazhatja.',
+      evidence: unique(traceHits),
+      spans: [],
+    };
+  }
+
+  if ((product.ingredientsText ?? '').trim().length === 0) {
+    return {
+      ...base,
+      source: 'data',
+      verdict: 'unknown',
+      reason: 'Ehhez a termékhez nincs összetevő-adat az adatbázisban.',
+      evidence: [],
+      spans: [],
+    };
+  }
+
+  if (!canReadIngredients(product)) {
+    return {
+      ...base,
+      source: 'data',
+      verdict: 'unknown',
+      reason: 'Az összetevők olyan nyelven vannak, amit nem tudunk megbízhatóan ellenőrizni.',
+      evidence: [],
+      spans: [],
+    };
+  }
+
+  return {
+    ...base,
+    source: textSource,
+    verdict: 'safe',
+    reason: translated
+      ? 'A lefordított összetevők között nem találtunk semmit a saját listádról.'
+      : 'Az összetevők között nem találtunk semmit a saját listádról.',
+    evidence: [],
+    spans: [],
+  };
+}
+
 export function activeDiets(profile: Profile): DietKey[] {
   return DIET_KEYS.filter((diet) => profile.diets[diet]);
 }
@@ -360,6 +435,7 @@ export function applyStrict(findings: Finding[], strict: boolean): Finding[] {
 /** A profilban bekapcsolt étrendek kiértékelése, sorrendben. */
 export function evaluate(product: Product, profile: Profile): Finding[] {
   const findings = activeDiets(profile).map((diet) => evaluateDiet(product, diet));
+  if (profile.custom.length > 0) findings.push(evaluateCustom(product, profile.custom));
   return applyStrict(findings, profile.strict);
 }
 
@@ -374,6 +450,8 @@ export function applyNote(findings: Finding[], note: ProductNote | null): Findin
   if (!note) return findings;
 
   return findings.map((finding) => {
+    // A saját szavakra nincs jegyzet-ítélet: a jegyzet étrendenként szól.
+    if (finding.diet === 'custom') return finding;
     const own = note.diets[finding.diet];
     if (own === undefined || own === 'unset') return finding;
     return {
@@ -466,14 +544,16 @@ export function evaluateWithNote(
   // mert a felhasználó saját megállapítása mindennél erősebb.
   const base: Finding[] = effective
     ? evaluate(effective, profile)
-    : activeDiets(profile).map((diet) => ({
-        diet,
-        verdict: 'unknown' as const,
-        reason: 'Ez a termék nincs az adatbázisban.',
-        evidence: [],
-        spans: [],
-        source: 'data' as const,
-      }));
+    : [...activeDiets(profile), ...(profile.custom.length > 0 ? ['custom' as const] : [])].map(
+        (diet) => ({
+          diet,
+          verdict: 'unknown' as const,
+          reason: 'Ez a termék nincs az adatbázisban.',
+          evidence: [],
+          spans: [],
+          source: 'data' as const,
+        }),
+      );
 
   return applyNote(base, note);
 }
@@ -500,6 +580,9 @@ export function overallVerdict(findings: Finding[]): Verdict {
 /** Étrendenkénti ítélet – ezt tesszük el az előzményekbe, hogy szűrni lehessen. */
 export function verdictMap(findings: Finding[]): Partial<Record<DietKey, Verdict>> {
   const map: Partial<Record<DietKey, Verdict>> = {};
-  for (const finding of findings) map[finding.diet] = finding.verdict;
+  for (const finding of findings) {
+    // Az előzményszűrő étrendenként dolgozik; a saját lista nem étrend.
+    if (finding.diet !== 'custom') map[finding.diet] = finding.verdict;
+  }
   return map;
 }

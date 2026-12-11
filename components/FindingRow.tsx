@@ -1,12 +1,12 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { DIET_LABEL } from '../lib/keywords';
+import { findingLabel } from '../lib/keywords';
 import { colors, radius, spacing, verdictStyles } from '../lib/theme';
 import { Finding } from '../lib/types';
 
 export function FindingRow({ finding }: { finding: Finding }) {
-  const label = DIET_LABEL[finding.diet];
+  const label = findingLabel(finding.diet);
   const style = verdictStyles[finding.verdict];
 
   return (

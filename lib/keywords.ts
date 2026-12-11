@@ -1,4 +1,4 @@
-import { DietKey } from './types';
+import { DietKey, FindingKey } from './types';
 
 export type KeywordSet = {
   /**
@@ -548,3 +548,11 @@ export const DIET_LABEL: Record<DietKey, DietLabel> = {
     group: 'preference',
   },
 };
+
+/** A saját kerülendő szavak sora a termékoldalon. */
+export const CUSTOM_LABEL = { name: 'Saját lista', emoji: '📝' };
+
+/** Név és ikon egy ítélet-sorhoz – beépített szűrőhöz vagy a saját listához. */
+export function findingLabel(key: FindingKey): { name: string; emoji: string } {
+  return key === 'custom' ? CUSTOM_LABEL : DIET_LABEL[key];
+}

@@ -58,6 +58,11 @@ export type Profile = {
   strict: boolean;
   /** Hangos visszajelzés – alapból ki, mert boltban nem mindenki akarja. */
   speak: boolean;
+  /**
+   * Saját kerülendő szavak (pl. „pálmaolaj", „aszpartám"), ahogy a felhasználó
+   * beírta. Üres lista = nincs saját szűrő.
+   */
+  custom: string[];
 };
 
 /**
@@ -89,6 +94,7 @@ export const DEFAULT_PROFILE: Profile = {
   diets: DEFAULT_DIETS,
   strict: false,
   speak: false,
+  custom: [],
 };
 
 /**
@@ -117,8 +123,15 @@ export type Evidence = {
   end: number;
 };
 
+/**
+ * Mire vonatkozik egy ítélet: egy beépített szűrőre, vagy a felhasználó saját
+ * kerülendő szavaira (`custom`). Az utóbbi nem étrend, ezért nincs a
+ * `DietKey`-ek között: nem kapcsolható, nincs rá jegyzet és előzményszűrő.
+ */
+export type FindingKey = DietKey | 'custom';
+
 export type Finding = {
-  diet: DietKey;
+  diet: FindingKey;
   verdict: Verdict;
   /** Rövid magyar indoklás, ez jelenik meg a kártyán. */
   reason: string;

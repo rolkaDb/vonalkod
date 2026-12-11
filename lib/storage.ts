@@ -4,6 +4,7 @@ import { parseCache, ProductCache } from './cache';
 import { FavoriteMap, parseFavorites } from './favorites';
 import { HistoryEntry, parseHistory } from './history';
 import { NoteMap, parseNotes } from './notes';
+import { cleanCustomList } from './custom';
 import { DEFAULT_DIETS, DEFAULT_PROFILE, DIET_KEYS, Profile } from './types';
 
 const PROFILE_KEY = 'mentes.profile.v1';
@@ -25,6 +26,7 @@ export function parseProfile(raw: string | null): Profile {
     diets: { ...DEFAULT_DIETS },
     strict: DEFAULT_PROFILE.strict,
     speak: DEFAULT_PROFILE.speak,
+    custom: [],
   });
 
   if (!raw) return fallback();
@@ -42,6 +44,7 @@ export function parseProfile(raw: string | null): Profile {
     }
     if (typeof parsed.strict === 'boolean') profile.strict = parsed.strict;
     if (typeof parsed.speak === 'boolean') profile.speak = parsed.speak;
+    if (Array.isArray(parsed.custom)) profile.custom = cleanCustomList(parsed.custom);
 
     return profile;
   } catch {

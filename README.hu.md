@@ -16,6 +16,8 @@ Expo (React Native), Android és iOS. Az adatok az
   plusz vegán és vegetáriánus. A tejnek kettő van: *laktóz* (a laktózmentes
   tejtermék rendben van) és *tejfehérje* (minden tejösszetevő tiltás, a
   laktózmentes címke nem számít)
+- **Saját kerülendők**: amit a beépített szűrők nem fednek le (pálmaolaj,
+  aszpartám, méz, kivi), összetett szavak belsejében is
 - **Szigorú mód**: a „nyomokban tartalmazhatja" is tiltásnak számít
 - **Saját jegyzet**: amit a polc előtt elolvastál a csomagolásról, felülírja
   az adatbázist
