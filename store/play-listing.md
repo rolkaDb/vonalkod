@@ -187,9 +187,13 @@ nyilatkozat nem szükséges.
 1. `1-mentes.png` – rizsital: „Valószínűleg mentes”, gyártói címke alapján
 2. `2-ovatosan.png` – Riso Vegan: „Óvatosan”, nyomokban tejet tartalmazhat
 3. `3-nem-mentes.png` – Multigrain cakes: „Nem mentes”, kiemelt „rozs”
-4. `4-forditas.png` – finn kenyér: gépi fordítás, kiemelt allergénekkel
-5. `5-listak.png` – Listáim: előzmények ítélettel, kedvenc- és kerülendő-jellel
-6. `6-szurok.png` – Szűrők: glutén, laktóz és tejfehérje külön kapcsolóval
+4. `4-csalad.png` – laktózmentes tej három személlyel: Énnek rendben, Panninak
+   (tejfehérje) „Nem mentes”
+5. `5-adalekok.png` – Coca-Cola Zero: Bencének fenilalanin és édesítőszer miatt
+   „Nem mentes”, kiemelt aszpartámmal
+6. `6-forditas.png` – finn kenyér: gépi fordítás, kiemelt allergénekkel
+7. `7-listak.png` – Listáim: előzmények ítélettel, kedvenc- és kerülendő-jellel
+8. `8-szemelyek.png` – Szűrők: „Kire figyeljünk?”, személyek saját szűrőkkel
 
 ---
 
