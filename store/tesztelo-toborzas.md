@@ -18,6 +18,14 @@ kérnéd) a `store/teszteloknek.md` fájlokban vannak a két repóban.
   tesztről kérdeznek (ki tesztelt, milyen visszajelzés jött, mit javítottál).
   Ehhez vezesd a lenti naplót.
 
+## Tesztelői oldal
+
+A **https://mentes-e.hu/teszteles/** oldal mindezt elmagyarázza a
+tesztelőknek, így a felkérésben elég ezt a linket elküldeni. Amíg nincs
+csoport és Play-link, a gombok helyén „Hamarosan” áll. Ha megvannak, a
+`mentes-szerver/site/teszteles/index.html` fájlban a `CSOPORT:` és a
+`PLAY-LINKEK:` megjegyzésnél kell kicserélni őket, és újra feltölteni.
+
 ## Ütemterv
 
 | Mikor | Mit |
