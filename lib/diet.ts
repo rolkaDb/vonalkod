@@ -9,6 +9,7 @@ import {
   normalize,
   tokenizeWithOffsets,
 } from './text';
+import { splitTraces } from './traces';
 import {
   DIET_KEYS,
   DietKey,
@@ -266,7 +267,10 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
   const additives = set.additiveCodes.filter((code) =>
     (product.additiveTags ?? []).some((tag) => tagMatchesCode(tag, code)),
   );
-  const hits = findHits(product.ingredientsText ?? '', set);
+  // A „nyomokban tartalmazhat” rész a szövegen belül is állhat (magyar vagy
+  // fordítás nélkül olvasott szöveg): azt nyomnyi mennyiségként kezeljük.
+  const split = splitTraces(product.ingredientsText ?? '');
+  const hits = findHits(split.main, set);
   const certain = hits.filter((hit) => hit.certain);
 
   // 3. Deklarált allergén, az adatbázis által felismert adalékanyag, vagy
@@ -303,7 +307,9 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
   //    nyomnyi mennyiségről van szó.
   const traces = product.traceTags.filter((tag) => set.allergenTags.includes(tag));
   const uncertain = hits.filter((hit) => !hit.certain);
-  const traceHits = findHits(product.translation?.traces ?? '', set);
+  // A szövegen belüli nyomokban-részben minden találat nyomnyi – a zab is.
+  const textTraceHits = findHits(split.traces, set);
+  const traceHits = [...textTraceHits, ...findHits(product.translation?.traces ?? '', set)];
 
   if (traces.length > 0 || uncertain.length > 0 || traceHits.length > 0) {
     const fromText = uncertain.length > 0 || traceHits.length > 0;
@@ -317,9 +323,9 @@ export function evaluateDiet(product: Product, diet: DietKey): Finding {
           ? 'Nyomokban tartalmazhatja.'
           : 'Bizonytalan összetevő – érdemes a csomagolást is elolvasni.',
       evidence: fromText ? words : [],
-      // Csak a fő szövegben lévő találatokat emeljük ki – a nyomokban-rész
-      // külön mezőben van, oda ezek a pozíciók nem mutatnak.
-      spans: spansOf(uncertain),
+      // Csak a szövegben lévő találatokat emeljük ki – a fordításból jövő
+      // nyomokban-rész külön mezőben van, oda a pozíciók nem mutatnak.
+      spans: spansOf([...uncertain, ...textTraceHits]),
     };
   }
 
@@ -374,7 +380,8 @@ export function evaluateCustom(product: Product, entries: string[]): Finding {
   const unique = (hits: { original: string }[]) =>
     Array.from(new Set(hits.map((hit) => hit.original.toLocaleLowerCase('hu'))));
 
-  const hits = findCustomHits(product.ingredientsText ?? '', entries);
+  const split = splitTraces(product.ingredientsText ?? '');
+  const hits = findCustomHits(split.main, entries);
 
   // Az E-számos bejegyzéseket az adatbázis adalékanyag-listájában is keressük:
   // az OFF a nevekből is felismeri őket, olyanokból is, amiket mi nem ismerünk.
@@ -407,7 +414,11 @@ export function evaluateCustom(product: Product, entries: string[]): Finding {
     };
   }
 
-  const traceHits = findCustomHits(product.translation?.traces ?? '', entries);
+  const textTraceHits = findCustomHits(split.traces, entries);
+  const traceHits = [
+    ...textTraceHits,
+    ...findCustomHits(product.translation?.traces ?? '', entries),
+  ];
   if (traceHits.length > 0) {
     return {
       ...base,
@@ -415,7 +426,7 @@ export function evaluateCustom(product: Product, entries: string[]): Finding {
       verdict: 'caution',
       reason: 'Nyomokban tartalmazhatja.',
       evidence: unique(traceHits),
-      spans: [],
+      spans: textTraceHits.map((hit) => ({ text: hit.original, start: hit.start, end: hit.end })),
     };
   }
 

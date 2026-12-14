@@ -84,6 +84,7 @@ const GLUTEN = make({
     // A magyar polcokon sok terméknél az OpenFoodFactsben francia vagy német
     // az összetevő-szöveg (a magyar fordítást senki nem vitte fel).
     'froment', 'seigle', 'orge', 'epeautre',
+    'ble',      // francia „blé" – a kivételek alább (blend, bleu…, „blé noir")
     'weizen', 'roggen', 'gerste', 'dinkel',
     // A régió nyelvei. Mérés szerint a magyar polcon lévő termékek ~13%-ánál
     // ezeken a nyelveken van az összetevő-szöveg az OpenFoodFactsben.
@@ -110,7 +111,15 @@ const GLUTEN = make({
     'granulat',    // granulátum
     'buchweizen',  // hajdina németül – NEM búza, pedig benne van a „weizen"
     'hajdinabuza',
+    // A „ble" (francia búza) előtag ezekre ne akadjon fel.
+    'blend', 'bleu', 'blet', 'bless', 'bleach',
+    // A „malt" (maláta) előtagú, de gluténmentes anyagok: a búzából készült
+    // maltodextrin az EU-ban mentes a gluténjelölés alól, a maltit
+    // (édesítőszer) és a maltol (aroma) pedig nem maláta.
+    'maltodex', 'maltit', 'maltol',
   ],
+  // „blé noir" = hajdina franciául, nem búza.
+  phraseExceptions: ['ble noir'],
   infixes: ['buza', 'weizen'],
   allergenTags: ['en:gluten'],
   freeLabels: ['en:gluten-free', 'en:no-gluten'],
@@ -195,7 +204,7 @@ const LACTOSE = make({
     'laktozmentes joghurt', 'laktozmentes turo', 'laktozmentes kefir',
     'laktosefrei',
   ],
-  infixes: ['tej', 'milch'],
+  infixes: ['tej', 'milch', 'kase'], // „Frischkäse", „Schmelzkäse"
   allergenTags: ['en:milk'],
   freeLabels: ['en:lactose-free', 'en:no-lactose', 'en:dairy-free', 'en:no-milk'],
 });
@@ -205,7 +214,7 @@ const MILK = make({
   exceptions: DAIRY_EXCEPTIONS,
   // Szándékosan NINCS benne a „laktózmentes tej": az is tej.
   phraseExceptions: DAIRY_PHRASE_EXCEPTIONS,
-  infixes: ['tej', 'milch'],
+  infixes: ['tej', 'milch', 'kase'], // „Frischkäse", „Schmelzkäse"
   allergenTags: ['en:milk'],
   // Csak a valódi tejmentesség számít, a laktózmentesség nem.
   freeLabels: ['en:dairy-free', 'en:no-milk', 'en:no-dairy', 'en:milk-free'],
@@ -226,7 +235,9 @@ const EGG = make({
     'huevo', 'oua', 'albus',           // spanyol / román
   ],
   exceptions: ['eggplant'], // padlizsán – nem tojás
-  infixes: ['tojas'],       // „tyúktojás", „friss tyúktojás"
+  // „tyúktojás"; németül „Hühnervolleipulver", „Hühnereigelb". Az „eiweiss"
+  // szándékosan nincs itt: a „Milcheiweiß" tejfehérje, nem tojás.
+  infixes: ['tojas', 'vollei', 'huhnerei', 'eigelb'],
   allergenTags: ['en:eggs'],
   freeLabels: ['en:egg-free'],
 });
@@ -275,7 +286,10 @@ const NUTS = make({
 });
 
 const SOY = make({
-  sources: ['szoja', 'soy', 'soja', 'soia', 'sojin', 'tofu', 'edamame', 'tempeh', 'miso'],
+  sources: [
+    'szoja', 'soy', 'soja', 'soia', 'sojin', 'tofu', 'edamame', 'tempeh', 'miso',
+    'sojo', // lengyel „sojowa", cseh „sójový", szlovák „sójová"
+  ],
   allergenTags: ['en:soybeans'],
   freeLabels: [],
 });
@@ -355,6 +369,9 @@ const SULPHITE = make({
     // keveredik bele, mert az más E-számon fut.
     'e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228',
   ],
+  // Az összetett nevekben a szulfit a szó belsejében áll: nátrium-metabiszulfit,
+  // sodium metabisulfite, Natriumdisulfit, kálium-biszulfit.
+  infixes: ['szulfit', 'sulfit', 'sulphit'],
   allergenTags: ['en:sulphur-dioxide-and-sulphites'],
   additiveCodes: ['e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228'],
   freeLabels: [],
@@ -426,7 +443,7 @@ const SWEETENER = make({
     'aszpartam', 'aspartam', 'aceszulfam', 'acesulfam', 'ciklamat', 'cyclamat',
     'szacharin', 'saccharin', 'sacharin', 'szukraloz', 'sucralos', 'sukralos',
     'taumatin', 'thaumatin', 'neoheszperidin', 'neohesperidin',
-    'szteviol', 'steviol', 'stevia', 'sztevia', 'neotam', 'advantam',
+    'szteviol', 'steviol', 'stevia', 'sztevia', 'stewiol', 'neotam', 'advantam',
     'szorbit', 'sorbit', 'mannit', 'izomalt', 'isomalt', 'poliglicit', 'polyglycit',
     'maltit', 'laktit', 'lactit', 'xilit', 'xylit', 'eritrit', 'erythrit',
   ],

@@ -16,14 +16,15 @@
  */
 import { readFileSync } from 'node:fs';
 
+import { tagMatchesCode } from '../lib/additives';
 import { evaluateDiet } from '../lib/diet';
 import { KEYWORDS } from '../lib/keywords';
 import { DIET_KEYS, DietKey, Product } from '../lib/types';
 
 const SAMPLE_PATH =
   process.env.SAMPLE ??
-  'C:\\Users\\rolan\\AppData\\Local\\Temp\\claude\\D--Kl-di-testek\\' +
-    'f78a8668-d7fe-4f5c-846c-f4d8bf2ec6f3\\scratchpad\\hu-products.json';
+  'C:\\Users\\rolan\\AppData\\Local\\Temp\\claude\\s\\998809934614\\scratchpad\\' +
+    'off-minta\\hu-products.json';
 
 type RawProduct = {
   code?: string;
@@ -32,14 +33,44 @@ type RawProduct = {
   brands?: string;
   allergens_tags?: string[];
   traces_tags?: string[];
+  additives_tags?: string[];
   ingredients_text?: string;
   ingredients_text_hu?: string;
   ingredients_text_en?: string;
   lang?: string;
 };
 
-/** Csak azokat mérjük, amiknek van OFF allergén-címkéjük (a vegán/vegetáriánus nem ilyen). */
-const MEASURED: DietKey[] = DIET_KEYS.filter((diet) => KEYWORDS[diet].allergenTags.length > 0);
+/**
+ * Azokat mérjük, amikhez van OFF-viszonyítási alap: allergén-címke vagy
+ * adalékanyag-kód (a vegán/vegetáriánus egyik sem).
+ */
+const MEASURED: DietKey[] = DIET_KEYS.filter(
+  (diet) => KEYWORDS[diet].allergenTags.length > 0 || KEYWORDS[diet].additiveCodes.length > 0,
+);
+
+/** Csak adalékanyag-kódból mérhető szűrő (pl. édesítőszerek) – ott az OFF adalék-listája az alap. */
+function additiveOnly(diet: DietKey): boolean {
+  return KEYWORDS[diet].allergenTags.length === 0;
+}
+
+/**
+ * Mérhető-e a termék ennél a szűrőnél: allergénnél kell, hogy legyen allergén-címkéje
+ * (különben a hiányzó címke „nincs benne”-nek látszana), adaléknál az OFF-nak fel
+ * kellett dolgoznia az adalékokat (a mező megvan, ha üres is).
+ */
+function measurable(diet: DietKey, raw: RawProduct): boolean {
+  if (additiveOnly(diet)) return Array.isArray(raw.additives_tags);
+  return (raw.allergens_tags ?? []).length > 0;
+}
+
+/** Az OFF szerint tartalmazza-e: allergén-címke vagy adalékanyag-kód alapján. */
+function declaredBy(diet: DietKey, raw: RawProduct): boolean {
+  const keywords = KEYWORDS[diet];
+  if (keywords.allergenTags.some((tag) => (raw.allergens_tags ?? []).includes(tag))) return true;
+  return (raw.additives_tags ?? []).some((tag) =>
+    keywords.additiveCodes.some((code) => tagMatchesCode(tag, code)),
+  );
+}
 
 type Stats = {
   truePositive: number;
@@ -112,21 +143,22 @@ describe('szótár-validálás valódi magyar termékeken', () => {
     }
 
     const usable = sample.filter(
-      (raw) => ingredientsOf(raw).length > 20 && (raw.allergens_tags ?? []).length > 0,
+      (raw) =>
+        ingredientsOf(raw).length > 20 &&
+        MEASURED.some((diet) => measurable(diet, raw)),
     );
 
     const stats: Record<string, Stats> = {};
     for (const diet of MEASURED) stats[diet] = emptyStats();
 
     const misses: { diet: DietKey; name: string; text: string; warned: boolean }[] = [];
-    const alarms: { diet: DietKey; name: string; evidence: string[] }[] = [];
+    const alarms: { diet: DietKey; name: string; evidence: string[]; text: string }[] = [];
 
     for (const raw of usable) {
       const product = stripped(raw);
-      const tags = raw.allergens_tags ?? [];
-
       for (const diet of MEASURED) {
-        const declared = KEYWORDS[diet].allergenTags.some((tag) => tags.includes(tag));
+        if (!measurable(diet, raw)) continue;
+        const declared = declaredBy(diet, raw);
         const finding = evaluateDiet(product, diet);
         const flagged = finding.verdict === 'unsafe';
         const warned = finding.verdict === 'caution';
@@ -137,18 +169,23 @@ describe('szótár-validálás valódi magyar termékeken', () => {
           else if (finding.verdict === 'unknown') stats[diet].missedUnknown++;
           else stats[diet].missedSafe++;
 
-          if (finding.verdict === 'safe' && misses.length < 400) {
+          if ((finding.verdict === 'safe' || warned) && misses.length < 400) {
             misses.push({
               diet,
               name: product.name ?? product.code,
-              text: (product.ingredientsText ?? '').slice(0, 150),
+              text: (product.ingredientsText ?? '').slice(0, 400),
               warned,
             });
           }
         } else if (!declared && flagged) {
           stats[diet].falseAlarm++;
           if (alarms.length < 400) {
-            alarms.push({ diet, name: product.name ?? product.code, evidence: finding.evidence });
+            alarms.push({
+              diet,
+              name: product.name ?? product.code,
+              evidence: finding.evidence,
+              text: (product.ingredientsText ?? '').slice(0, 150),
+            });
           }
         } else stats[diet].trueNegative++;
       }
@@ -157,10 +194,10 @@ describe('szótár-validálás valódi magyar termékeken', () => {
     const lines: string[] = [];
     lines.push('');
     lines.push('='.repeat(78));
-    lines.push(`SZÓTÁR-VALIDÁLÁS — ${usable.length} magyar termék, csak összetevő-szövegből`);
+    lines.push(`SZÓTÁR-VALIDÁLÁS — ${usable.length} Magyarországon árult termék, csak összetevő-szövegből`);
     lines.push('='.repeat(78));
     lines.push('');
-    lines.push('szűrő        címkézve  eltalált        óvatos  nincs-adat  TÉVES-MENTES  fölösleges');
+    lines.push('szűrő          címkézve  eltalált        óvatos  nincs-adat  TÉVES-MENTES  fölösleges');
     lines.push('-'.repeat(78));
 
     let totalDeclared = 0;
@@ -173,7 +210,7 @@ describe('szótár-validálás valódi magyar termékeken', () => {
     for (const diet of MEASURED) {
       const s = stats[diet];
       const declared = s.truePositive + s.missedWarned + s.missedUnknown + s.missedSafe;
-      if (declared === 0 && s.falseAlarm === 0) continue;
+      if (declared === 0 && s.falseAlarm === 0 && s.trueNegative === 0) continue;
 
       totalDeclared += declared;
       totalHit += s.truePositive;
@@ -183,7 +220,7 @@ describe('szótár-validálás valódi magyar termékeken', () => {
       totalAlarm += s.falseAlarm;
 
       lines.push(
-        `${diet.padEnd(11)} ${String(declared).padStart(8)} ` +
+        `${diet.padEnd(13)} ${String(declared).padStart(8)} ` +
           `${String(s.truePositive).padStart(9)} (${pct(s.truePositive, declared)}) ` +
           `${String(s.missedWarned).padStart(6)} ${String(s.missedUnknown).padStart(11)} ` +
           `${String(s.missedSafe).padStart(13)} ${String(s.falseAlarm).padStart(11)}`,
@@ -192,7 +229,7 @@ describe('szótár-validálás valódi magyar termékeken', () => {
 
     lines.push('-'.repeat(78));
     lines.push(
-      `ÖSSZESEN    ${String(totalDeclared).padStart(8)} ` +
+      `ÖSSZESEN      ${String(totalDeclared).padStart(8)} ` +
         `${String(totalHit).padStart(9)} (${pct(totalHit, totalDeclared)}) ` +
         `${String(totalWarned).padStart(6)} ${String(totalUnknown).padStart(11)} ` +
         `${String(totalSafe).padStart(13)} ${String(totalAlarm).padStart(11)}`,
@@ -222,6 +259,24 @@ describe('szótár-validálás valódi magyar termékeken', () => {
       }
     }
 
+    // Az OFF szerint benne van, mi csak „óvatosan”-t mondtunk. Itt látszana, ha
+    // a nyomokban-rész leválasztása valódi összetevőt sorolna nyomnyinak.
+    lines.push('');
+    lines.push('PÉLDÁK AZ „ÓVATOSAN”-RA SZELÍDÍTETT ESETEKRE (szűrőnként max. 5)');
+    lines.push('-'.repeat(78));
+    const softened = new Map<DietKey, typeof misses>();
+    for (const miss of misses.filter((m) => m.warned)) {
+      if (!softened.has(miss.diet)) softened.set(miss.diet, []);
+      softened.get(miss.diet)!.push(miss);
+    }
+    for (const [diet, items] of softened) {
+      lines.push(`\n▸ ${diet} (${items.length} db)`);
+      for (const item of items.slice(0, 5)) {
+        lines.push(`   ${item.name}`);
+        lines.push(`     ${item.text.replace(/\s+/g, ' ')}`);
+      }
+    }
+
     lines.push('');
     lines.push('PÉLDÁK A FÖLÖSLEGES RIASZTÁSOKRA (szűrőnként max. 5)');
     lines.push('-'.repeat(78));
@@ -236,6 +291,7 @@ describe('szótár-validálás valódi magyar termékeken', () => {
       lines.push(`\n▸ ${diet} (${items.length} db)`);
       for (const item of items.slice(0, 5)) {
         lines.push(`   ${item.name} — találat: ${item.evidence.join(', ')}`);
+        lines.push(`     ${item.text.replace(/\s+/g, ' ')}`);
       }
     }
 
