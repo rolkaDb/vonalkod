@@ -17,6 +17,9 @@ const ACCENTS: Record<string, string> = {
   ó: 'o', ö: 'o', ő: 'o', ô: 'o', ò: 'o', õ: 'o', ø: 'o', ō: 'o',
   ú: 'u', ü: 'u', ű: 'u', û: 'u', ù: 'u', ů: 'u', ū: 'u', ų: 'u',
   ç: 'c', ñ: 'n', ý: 'y', ß: 's',
+  // Francia és skandináv ligatúrák. Egy betűt egyre cserélünk, ezért az
+  // „œuf"-ből „ouf" lesz – a szótár ezt az alakot is ismeri.
+  œ: 'o', æ: 'a',
   // Közép- és kelet-európai betűk. Ezek nélkül a lengyel „pszenica" és a cseh
   // „mléko" fel sem ismerhető – márpedig a magyar polcon sok ilyen termék van.
   š: 's', ś: 's', ș: 's', ş: 's',

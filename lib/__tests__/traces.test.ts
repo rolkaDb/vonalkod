@@ -220,3 +220,53 @@ describe('szótár-javítások a mérésből', () => {
     expect(verdict('rice, malt extract', 'gluten', 'en')).toBe('caution');
   });
 });
+
+describe('szótár-javítások a nagy mintából (1400 termék)', () => {
+  it.each([
+    ['szárított sárgabarack, víz, antioxidáns (kén-dioxid)', 'sulphite', 'hu'],
+    ['vöröshagyma (kén-dioxidot tartalmaz), pasztinák', 'sulphite', 'hu'],
+    ['dwutlenek siarki, cukier', 'sulphite', 'pl'],
+    ['Sucre, OEUFS, huile de palme', 'egg', 'fr'],
+    ['Œuf, huile de navette', 'egg', 'fr'],
+    ['conservateur: lysozyme (œuf)', 'egg', 'fr'],
+    ['aroma (vsebuje _jajca_), sol', 'egg', 'sl'],
+    ['Filetto di merluzzo d\'Alaska', 'fish', 'it'],
+    ['œufs de CABILLAUD fumés 25%', 'fish', 'fr'],
+    ['Tomaten, Zwiebel, STAUDENSELLERIE', 'celery', 'de'],
+    ['wzmacniacze smaku (glutaminian monosodowy)', 'glutamate', 'pl'],
+  ])('%s → %s', (text, diet, lang) => {
+    expect(verdict(text, diet as DietKey, lang)).toBe('unsafe');
+  });
+
+  it('a „Peut contenir œuf" nyomokban-rész', () => {
+    expect(verdict('farine de blé, sucre. Peut contenir œuf.', 'egg', 'fr')).toBe('caution');
+  });
+
+  it('a kén-dioxid kiemelése mindkét szót lefedi', () => {
+    const text = 'víz, antioxidáns (kén-dioxid)';
+    const finding = evaluateDiet(product(text), 'sulphite');
+    const hit = finding.spans[0];
+    expect(text.slice(hit.start, hit.end)).toBe('kén-dioxid');
+  });
+
+  it.each([
+    ['víz, szén-dioxid, cukor', 'sulphite', 'hu'],
+    ['Mindestens haltbar bis: siehe Deckel', 'fish', 'de'],
+    ['unter Schutzatmosphäre verpackt', 'milk', 'de'],
+    ['tönkölypehely, a tetején szezámmag', 'milk', 'hu'],
+    ['tönkölypehely, a tetején szezámmag', 'lactose', 'hu'],
+  ])('%s → nem %s', (text, diet, lang) => {
+    expect(verdict(text, diet as DietKey, lang)).toBe('safe');
+  });
+});
+
+describe('üzem-mondat a régió nyelvein', () => {
+  it.each([
+    ['białka mleka, cukier. Wyprodukowano w zakładzie przetwarzającym jaja, soje i składniki zawierające dwutlenek siarki.', 'sulphite', 'pl'],
+    ['białka mleka, cukier. Wyprodukowano w zakładzie przetwarzającym jaja, soje.', 'egg', 'pl'],
+    ['Zucker, Kakaobutter. Hergestellt in einem Betrieb, der auch Erdnüsse verarbeitet.', 'peanut', 'de'],
+    ['cukr, kakao. Vyrobeno v provozu, kde se zpracovává sója.', 'soy', 'cs'],
+  ])('%s → %s óvatos', (text, diet, lang) => {
+    expect(verdict(text, diet as DietKey, lang)).toBe('caution');
+  });
+});

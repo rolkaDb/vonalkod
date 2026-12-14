@@ -60,6 +60,9 @@ const STARTERS: RegExp[] = [
 const FACTORY: RegExp[] = [
   /\buzem\w*/, /\bgyartosor\w*/,
   /\bfactory\b/, /\bfacility\b/, /\bproduction line\b/,
+  // „Wyprodukowano w zakładzie, który przetwarza…", „Hergestellt in einem
+  // Betrieb, der auch … verarbeitet", „vyrobeno v provozu / v prevádzke".
+  /\bw zakladzie\b/, /\bbetrieb\b/, /\bv provozu\b/, /\bv prevadzke\b/,
 ];
 
 /** A mondat végén álló „…tartalmazhat” – a felsorolás ilyenkor előtte van. */

@@ -109,6 +109,23 @@ export function findHits(ingredientsText: string, set: KeywordSet): Hit[] {
     });
     if (excluded) continue;
 
+    // Kétszavas forrás („kén-dioxid"): a találat a két szót együtt fedi le.
+    const phraseSource =
+      backward === null
+        ? undefined
+        : set.phraseSources.find((raw) => backward.startsWith(normalize(raw)));
+    if (backward !== null && phraseSource !== undefined) {
+      hits.push({
+        word: backward,
+        keyword: normalize(phraseSource),
+        certain: true,
+        original: ingredientsText.slice(tokens[i - 1].start, tokens[i].end),
+        start: tokens[i - 1].start,
+        end: tokens[i].end,
+      });
+      continue;
+    }
+
     const match = longestPrefix(word, set);
     if (match?.kind === 'exception') continue;
 

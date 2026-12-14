@@ -28,6 +28,13 @@ export type KeywordSet = {
    */
   phraseExceptions: string[];
   /**
+   * Kétszavas források („előző szó + kulcsszó"), előtag-egyezéssel. Akkor kell,
+   * ha a kötőjel két szóra bontja a nevet, és egyik fele sem árulkodó magában:
+   * a „kén-dioxid" „kén" és „dioxid" lesz, a „dioxid" viszont a „szén-dioxid"
+   * része is, a „kén" előtag pedig a „kenyér" szóra is illene.
+   */
+  phraseSources: string[];
+  /**
    * **Bárhol** a szóban egyező kulcsszavak, nem csak az elején.
    *
    * A magyar és a német összetett szavakban a lényeg gyakran hátul van:
@@ -65,6 +72,7 @@ function make(partial: Partial<KeywordSet> & Pick<KeywordSet, 'allergenTags'>): 
     uncertain: [],
     exceptions: [],
     phraseExceptions: [],
+    phraseSources: [],
     infixes: [],
     freeLabels: [],
     additiveCodes: [],
@@ -169,6 +177,8 @@ const DAIRY_EXCEPTIONS = [
   'savoy',       // savoy cabbage (kelkáposzta) – nem „savó"
   'natamic',     // natamicin (E235) tartósítószer – nem a spanyol „nata"
   'unto',        // olaszul „kenve" – nem a román „unt" (vaj)
+  'unter',       // németül „alatt" – szintén nem „unt"
+  'tetej',       // „tetején" – a „tej" bárhol-egyezése miatt kell
   // Növényi „tejek" egybeírva. Ezek kellenek ahhoz, hogy a „tej"/„milch"
   // bárhol-egyezése ne riasszon rájuk.
   'kokusztej', 'mandulatej', 'zabtej', 'rizstej', 'szojatej', 'kokosztej',
@@ -228,8 +238,11 @@ const EGG = make({
     // ezért csak a konkrét összetett alakok szerepelnek.
     'eier', 'eigelb', 'eiweiss', 'volleipulver',
     'oeuf',
+    // Az „œ" egy betű, és a normalizálás egy betűt egyre cserél, így az „œuf"
+    // „ouf" lesz. Az „Œufs" nagybetűs alakja is ide jut.
+    'ouf',
     // a régió nyelvei
-    'jajk', 'jaja', 'jaje', 'jajec',   // lengyel / horvát / szlovén
+    'jajk', 'jaja', 'jaje', 'jajec', 'jajc',  // lengyel / horvát / szlovén („jajca")
     'vejce', 'vajec', 'vajic',         // cseh / szlovák
     'uovo', 'uova', 'albume',          // olasz
     'huevo', 'oua', 'albus',           // spanyol / román
@@ -308,15 +321,17 @@ const FISH = make({
     'busa', 'tokehal', 'nilusi', 'pangasius', 'tilapia', 'sugerhal',
     'fish', 'anchov', 'tuna', 'salmon', 'sardine', 'herring',
     'fisch', 'lachs', 'thunfisch',
-    'poisson', 'thon', 'saumon', 'anchois',
+    'poisson', 'thon', 'saumon', 'anchois', 'cabillaud', 'maquereau', 'hareng',
+    'kabeljau', 'dorsch',
     'ryba', 'ryby', 'rybn', 'losos', 'sledz',      // lengyel / cseh / szlovák
-    'pesce', 'acciug', 'tonno',                    // olasz
+    'pesce', 'acciug', 'tonno', 'merluzz',         // olasz
     'pescado', 'atun', 'anchoa',                   // spanyol
     'riba', 'ribl',                                // horvát / szerb
   ],
   exceptions: [
     // A „hal" előtag ártatlan szavakat is elkapna.
     'halloumi', 'halva', 'halogen',
+    'haltbar',      // németül „eltartható" – minden német címkén ott van
   ],
   allergenTags: ['en:fish'],
   freeLabels: [],
@@ -347,6 +362,7 @@ const MOLLUSC = make({
 
 const CELERY = make({
   sources: ['zeller', 'celer', 'celery', 'celeriac', 'sellerie', 'celeri', 'seler', 'telina', 'sedano', 'apio'],
+  infixes: ['sellerie'], // „Staudensellerie", „Knollensellerie"
   allergenTags: ['en:celery'],
   freeLabels: [],
 });
@@ -365,10 +381,13 @@ const SULPHITE = make({
     'szulfit', 'kendioxid',
     'sulphite', 'sulfite', 'sulphur', 'sulfur', 'sulfureux', 'schwefel',
     'siarczyn', 'solfit', 'siric', 'sulfit', 'sumpor',
+    'siark', // lengyel „dwutlenek siarki" (kén-dioxid); a szulfát „siarczan", az nem illik rá
     // A szulfitok E-számai. Ez a legpontosabb jel: a „szén-dioxid" nem
     // keveredik bele, mert az más E-számon fut.
     'e220', 'e221', 'e222', 'e223', 'e224', 'e226', 'e227', 'e228',
   ],
+  // „kén-dioxid", „kén-dioxidot tartalmaz" – kötőjellel két szó lesz belőle.
+  phraseSources: ['ken dioxid'],
   // Az összetett nevekben a szulfit a szó belsejében áll: nátrium-metabiszulfit,
   // sodium metabisulfite, Natriumdisulfit, kálium-biszulfit.
   infixes: ['szulfit', 'sulfit', 'sulphit'],
@@ -461,6 +480,7 @@ const GLUTAMATE = make({
   sources: [
     'e620', 'e621', 'e622', 'e623', 'e624', 'e625',
     'glutamat', 'diglutamat', 'glutaminsav', 'glutamic', 'glutaminsaure',
+    'glutaminian', // lengyel „glutaminian monosodowy"
   ],
   // „Mononatriumglutamat", „nátriumglutamát" – egybeírva hátul a lényeg.
   infixes: ['glutamat'],
