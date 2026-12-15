@@ -160,12 +160,36 @@ Nem orvosi eszköz, nem diagnosztizál, nem kezel – ezt a leírás is kimondja
 
 ### Adatbiztonság (Data safety)
 
+**Frissítve 2026-12-15.** A korábbi „nem gyűjt adatot” válasz nem helyes. A
+vonalkód-olvasó (`expo-camera` → `com.google.mlkit:barcode-scanning`) és a
+szövegfelismerő (`com.google.mlkit:text-recognition`) is a Google ML Kitet
+használja. Ez diagnosztikai statisztikát küld a Google-nek
+(`firebaselogging.googleapis.com`), és az emulátoros próbán a naplóban látszott
+is. Kikapcsolni nem lehet. A Play szabálya szerint a beépített SDK-k gyűjtését
+az appnak kell bejelentenie. Forrás:
+<https://developers.google.com/ml-kit/android-data-disclosure>
+
 | Kérdés | Válasz |
 |---|---|
-| Gyűjt vagy oszt meg az app a kötelezően bejelentendő felhasználói adattípusok közül? | **Nem** |
-| Fiók létrehozása | Nincs fiók |
+| Gyűjt vagy oszt meg az app a kötelezően bejelentendő felhasználói adattípusok közül? | **Igen** |
+| Minden gyűjtött adat titkosítva van átvitel közben? | **Igen** (HTTPS) |
+| Kérheti a felhasználó az adatai törlését? | **Nem** (nincs fiók; az adatot a Google kezeli, mi nem látjuk) |
 
-Indoklás, ha a Google rákérdez:
+Adattípusok:
+
+| Adattípus | Gyűjtve | Megosztva | Átmeneti feldolgozás | Kötelező vagy választható | Cél |
+|---|---|---|---|---|---|
+| Alkalmazásinformációk és teljesítmény → **Diagnosztika** | Igen | Nem | Nem | Kötelező | Analitika |
+| **Eszköz- vagy egyéb azonosítók** | Igen | Nem | Nem | Kötelező | Analitika |
+
+Az ML Kit a telepítésenkénti azonosítót küldi; a Play meghatározása szerint az
+is eszköz- vagy egyéb azonosító. A „Megosztva: Nem” mellett az szól, hogy a
+Google leírása szerint az ML Kit harmadik félnek nem adja tovább az adatot, és
+az SDK-szolgáltatóhoz jutó adatot a Play gyűjtésként kezeli, nem
+megosztásként. Ez az én olvasatom: ha a Play Console súgója mást mond,
+az az irányadó.
+
+Ami **nem** kerül bele, és miért:
 
 - **Étrend-beállítás, előzmények, kedvencek, jegyzetek:** csak a telefonon
   tárolódnak, egyetlen hálózati kérésben sem szerepelnek.
@@ -174,14 +198,15 @@ Indoklás, ha a Google rákérdez:
 - **Összetevőlista a fordításhoz (saját szerver → Google Gemini):** az Open Food
   Facts nyilvános termékszövege, nem felhasználói adat. A szerver a sikeres
   kéréseket nem tárolja, hozzáférési naplót nem vezet.
-- **Fénykép:** a szövegfelismerés a telefonon fut (ML Kit), a kép nem megy fel.
+- **Fénykép és felismert szöveg:** a felismerés a telefonon fut, a kép és a
+  szöveg nem megy fel. Az ML Kit csak a kép méretét és formátumát jelenti.
 - **Mentésfájl:** a felhasználó maga választja ki, hova kerül; a Google
   útmutatója szerint a felhasználó által kezdeményezett átadás nem számít
   gyűjtésnek.
 
-> Ha a Play mégis visszadobná a „Nem” választ, a legközelebbi pontos besorolás:
-> *Alkalmazástevékenység → Keresési előzmények az alkalmazásban*, **megosztva**
-> (Open Food Facts), **nem gyűjtve**, a funkcióhoz szükséges.
+> Ha a Play az Open Food Facts-kérést is kifogásolná, a legközelebbi pontos
+> besorolás: *Alkalmazástevékenység → Keresési előzmények az alkalmazásban*,
+> **megosztva** (Open Food Facts), **nem gyűjtve**, a funkcióhoz szükséges.
 
 ### Engedélyek
 

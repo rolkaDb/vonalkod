@@ -77,7 +77,7 @@ hogy kikerülhessenek a Play Áruházba:
   étrendednek (glutén, laktóz, allergének, vegán)
 • Költségvető – egyszerű magyar költségkövető
 
-Egyikben sincs regisztráció, és nem gyűjtenek rólad semmit.
+Egyikben sincs regisztráció vagy hirdetés, és személyes adatot sem kérnek tőled.
 
 A Google előírja, hogy az első kiadás előtt legalább 12 ember két hétig
 tesztelje őket. Benne lennél?

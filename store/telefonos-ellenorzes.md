@@ -12,9 +12,13 @@ leszedsz.
 
 ## 0. Előtte, otthon a gépen
 
-- [ ] A friss Mentes tesztcsomag (APK) letöltve. Ebben már benne van a
-      tejfehérje szűrő. A régi `mentes-preview-3.apk`-ban még nincs.
-- [ ] `D:\Android\letoltes\koltsegveto-preview.apk` megvan.
+- [ ] **Friss tesztcsomagok (APK) a telefonos nap előtt**, legalább egy
+      nappal korábban, mert az EAS-build sorban állással fél óra is lehet.
+      A `D:\Android\letoltes` mappában lévő APK-k (`mentes-preview-7.apk`,
+      `koltsegveto-preview.apk`) régiek: a Mentesből hiányoznak a szótár-
+      javítások, a Költségvetőből a kategóriakeret, a keresés, az éves nézet,
+      a táblázatos mentés és az alkalmazászár. Új nevük:
+      `mentes-preview-8.apk`, `koltsegveto-preview-4.apk`.
 - [ ] A két APK feltöltve a saját Google Drive-odra, vagy átmásolva egy
       pendrive-ra / USB-kábellel, hogy a telefonon el tudd érni.
 - [ ] A Play Console-ban (gépen) látod, hogy az eszközigazolás még vár rád.
@@ -66,6 +70,10 @@ appnak: engedélyezd. A végén ezt visszavonjuk.
 Ezt az emulátoron nem tudtuk kipróbálni, ez a legfontosabb rész.
 - [ ] Egy beolvasott terméknél: „Összetevők beírása” → „📷 Összetevőlista
       fényképezése”.
+- [ ] Ha a gomb meg sem jelenik, vagy hibát ír: a szövegfelismerő modul
+      (`@react-native-ml-kit/text-recognition`) nem fut az új React
+      Native-architektúrán. Az `expo-doctor` szerint ez a modul hivatalosan
+      nincs rajta tesztelve, ezért ez a pont a legfontosabb.
 - [ ] Fotózz le egy apró betűs, ívelt csomagolású összetevőlistát.
 - [ ] Mennyire pontos a felismert szöveg? Az allergének (félkövér betűk)
       bekerültek?
@@ -84,9 +92,15 @@ Ezt az emulátoron nem tudtuk kipróbálni, ez a legfontosabb rész.
 
 - [ ] Telepítés ugyanúgy, mint a Mentesnél.
 - [ ] Vegyél fel egy kiadást és egy bevételt.
-- [ ] Statisztika fül: megjelenik a diagram?
-- [ ] Profil → havi keret és színvilág.
+- [ ] Statisztika fül: megjelenik a diagram? Az **Éves** nézet is?
+- [ ] Tételek fül: keress rá egy megjegyzésre vagy összegre.
+- [ ] Profil → havi keret, kategóriánkénti keret és színvilág.
 - [ ] Mentés mappába → Documents.
+- [ ] Profil → Táblázat (Excel) → **Táblázat mentése mappába** → Documents.
+      Megnyitva (pl. Google Táblázatok) jók az ékezetek és az oszlopok?
+- [ ] Profil → **Alkalmazászár** bekapcsolása: kéri az ujjlenyomatot / PIN-t?
+      Tedd az appot egy percre a háttérbe: visszatéréskor újra kéri?
+      A legutóbbi appok között üres a képe?
 - [ ] Gördülékeny? Nem lóg ki semmi a kijelzőről, nem takarja ki a
       billentyűzet a mezőt?
 
@@ -96,7 +110,7 @@ Ezt az emulátoron nem tudtuk kipróbálni, ez a legfontosabb rész.
 
 - [ ] Töröld a két appot (Mentes, Költségvető).
 - [ ] Töröld a mentésfájlokat a Documents mappából
-      (`mentes-…json`, `koltsegveto-mentes-…json`).
+      (`mentes-…json`, `koltsegveto-mentes-…json`, `koltsegveto-tetelek-…csv`).
 - [ ] Töröld a két APK-t a Letöltések mappából.
 - [ ] Beállítások → Alkalmazások → Speciális hozzáférés → Ismeretlen appok
       telepítése: vond vissza a Fájlok / Drive appnál.

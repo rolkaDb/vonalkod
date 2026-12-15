@@ -17,7 +17,7 @@ Szia!
 
 Csináltam egy alkalmazást: a Mentes beolvassa egy élelmiszer vonalkódját, és
 megmondja, megfelel-e az étrendednek – glutén, laktóz, allergének, vegán.
-Nincs benne regisztráció, és nem gyűjt rólad semmit.
+Nincs benne regisztráció, és az étrendedet nem küldi el sehova.
 
 Ahhoz, hogy kikerülhessen a Play Store-ba, a Google előírja, hogy 12 embernek
 két héten át tesztelnie kell. Benne lennél?
