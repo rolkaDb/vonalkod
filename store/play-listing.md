@@ -97,6 +97,24 @@ Adatvédelmi tájékoztató: https://mentes-e.hu/adatvedelem/
 Weboldal: https://mentes-e.hu
 ```
 
+## Újdonságok (kiadási megjegyzés)
+
+*(max. 500 karakter; most 436.)* Az első zárt tesztkiadáshoz (versionCode 8). A Play
+Console-ban a kiadás létrehozásakor a „Kiadási megjegyzések” mezőbe kell
+másolni, a nyelvi címkékkel együtt. A következő kiadásoknál ezt a szöveget a
+változásokra kell cserélni.
+
+```
+<hu-HU>
+Az első tesztverzió – köszönöm, hogy kipróbálod!
+• Vonalkód-beolvasás: azonnal látod, megfelel-e a szűrőidnek (14 allergén, vegán, vegetáriánus, adalékanyagok)
+• Több személy: egy beolvasás a család minden tagjáról dönt
+• A „nyomokban tartalmazhat” figyelmeztetést is felismeri, szigorú móddal
+• Ha a termék hiányzik, fényképezd le az összetevőlistát
+Ha rossz ítéletet látsz, írd meg a rolkadb.apps@gmail.com címre a vonalkóddal együtt.
+</hu-HU>
+```
+
 ---
 
 ## Kategória és besorolás
