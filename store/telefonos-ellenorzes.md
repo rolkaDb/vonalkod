@@ -61,6 +61,7 @@ appnak: engedélyezd. A végén ezt visszavonjuk.
 | Rizs, száraztészta vagy csipsz, „nyomokban tartalmazhat” felirattal | Sárga, „Nyomokban tartalmazhatja” |
 | Natúr zabital vagy kókuszital | Laktóz és Tejfehérje: zöld, Glutén: sárga (zab) |
 | Importált termék, idegen nyelvű összetevőkkel | Megjelenik a gépi fordítás jelzése |
+| Görög vagy cirill betűs lista: írd be kézzel a 7622201126131 kódot (Merenda, görög összetevők) | Pár másodpercig „fordítás folyamatban” sor látszik, és a rezgés **csak utána** jön; a fordításban a tej és a „nyomokban” búza is ott van |
 
 - [ ] Gyorsan felismeri a vonalkódot? Gyenge fénynél is?
 - [ ] Ívelt csomagoláson (üveg, flakon) is megy?

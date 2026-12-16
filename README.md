@@ -156,7 +156,7 @@ endpoint and answers with `{ ok, translatedText, translatedTraces }`. It lives i
 ## Tests
 
 ```bash
-npm test          # 202 unit tests
+npm test          # 371 unit tests
 npm run typecheck
 ```
 

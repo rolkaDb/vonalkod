@@ -81,8 +81,41 @@ export default function ProductScreen() {
   const [attempt, setAttempt] = useState(0);
   /** A hálózati kör lezárult – a gyorsítótárból villantott állapot még nem az. */
   const [settled, setSettled] = useState(false);
+  /**
+   * Az idegen nyelvű összetevőlista fordításának állapota. Amíg `pending`, az
+   * ítélet még változhat, ezért a rezgést és a hangot is visszatartjuk.
+   */
+  const [translating, setTranslating] = useState<'idle' | 'pending' | 'failed'>('idle');
 
   const note = notes[code] ?? null;
+
+  /**
+   * Fordítás kérése a háttérben. A termék már a képernyőn van – ez csak
+   * pontosítja az ítéletet. Az első betöltés és az „Újrafordítás" gomb is ezt hívja.
+   */
+  const requestTranslation = useCallback(
+    (found: Product, fetchedAt: string, isActive: () => boolean) => {
+      setTranslating('pending');
+      void translateIngredients(found).then((translated) => {
+        if (!isActive()) return;
+        if (translated.status !== 'ok') {
+          setTranslating(translated.status === 'failed' ? 'failed' : 'idle');
+          return;
+        }
+        const enriched: Product = { ...found, translation: translated.translation };
+        setState((current) =>
+          current.kind === 'found' && current.product.code === found.code
+            ? { ...current, product: enriched }
+            : current,
+        );
+        // A fordítást is elmentjük: ugyanaz a termék legközelebb már nem
+        // kér új AI-hívást.
+        putCached(found.code, { status: 'found', product: enriched, fetchedAt });
+        setTranslating('idle');
+      });
+    },
+    [putCached],
+  );
 
   useEffect(() => {
     // A mentést meg kell várni, különben gyenge térerőn hibát mutatnánk olyan
@@ -91,6 +124,7 @@ export default function ProductScreen() {
 
     let active = true;
     setSettled(false);
+    setTranslating('idle');
     const cached = getCached(code);
 
     // Ha van mentésünk, azonnal megjelenítjük, és a háttérben frissítünk.
@@ -114,23 +148,9 @@ export default function ProductScreen() {
         setState({ kind: 'found', product: found, offline: false, fetchedAt: now });
         putCached(code, { status: 'found', product: found, fetchedAt: now });
 
-        // Ha az összetevők olyan nyelven vannak, amit a szótár nem ismer, a
-        // háttérben megkérjük a fordítást. A termék már a képernyőn van – ez
-        // csak pontosítja az ítéletet, nem várakoztat senkit a bolt közepén.
-        if (needsTranslation(found)) {
-          void translateIngredients(found).then((translated) => {
-            if (!active || translated.status !== 'ok') return;
-            const enriched: Product = { ...found, translation: translated.translation };
-            setState((current) =>
-              current.kind === 'found' && current.product.code === code
-                ? { ...current, product: enriched }
-                : current,
-            );
-            // A fordítást is elmentjük: ugyanaz a termék legközelebb már nem
-            // kér új AI-hívást.
-            putCached(code, { status: 'found', product: enriched, fetchedAt: now });
-          });
-        }
+        // Ha az összetevők olyan nyelven vannak, amit a szótár nem ismer (például
+        // görög vagy cirill betűs lista), a háttérben megkérjük a fordítást.
+        if (needsTranslation(found)) requestTranslation(found, now, () => active);
         return;
       }
 
@@ -157,7 +177,7 @@ export default function ProductScreen() {
     return () => {
       active = false;
     };
-  }, [code, attempt, ready, getCached, putCached]);
+  }, [code, attempt, ready, getCached, putCached, requestTranslation]);
 
   const product = state.kind === 'found' ? state.product : null;
   const resolved = state.kind === 'found' || state.kind === 'not_found';
@@ -187,13 +207,15 @@ export default function ProductScreen() {
   // Rezgés (és opcionálisan hang) az ítéletről – kódonként pontosan egyszer.
   // Szándékosan a hálózati kör lezárultára várunk: a gyorsítótárból villantott
   // ítélet még módosulhat, és egy téves „mentes" rezgés rosszabb a semminél.
+  // Ugyanezért a futó fordítást is kivárjuk: különben „ismeretlen"-t jeleznénk,
+  // és pár másodperc múlva csendben „nem mentes" lenne belőle.
   const buzzedForRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!settled || !resolved) return;
+    if (!settled || !resolved || translating === 'pending') return;
     if (buzzedForRef.current === code) return;
     buzzedForRef.current = code;
     void playFeedback(overall, profile.speak);
-  }, [settled, resolved, code, overall, profile.speak]);
+  }, [settled, resolved, translating, code, overall, profile.speak]);
 
   const scanAgain = useCallback(() => router.back(), [router]);
   const openNote = useCallback(() => {
@@ -246,9 +268,12 @@ export default function ProductScreen() {
 
   // Ha az ítélet gépi fordításon áll, azt a kártya tetején is ki kell mondani –
   // ugyanúgy, ahogy a saját jegyzetből származó ítéletnél tesszük.
-  const subtitle = hasTranslatedFinding(findings)
-    ? `${baseSubtitle} Gépi fordítás alapján.`
-    : baseSubtitle;
+  const subtitle =
+    translating === 'pending'
+      ? `${baseSubtitle} Az összetevőlista fordítása folyamatban…`
+      : hasTranslatedFinding(findings)
+        ? `${baseSubtitle} Gépi fordítás alapján.`
+        : baseSubtitle;
 
   const title = note?.name.trim() || product?.name || 'Névtelen termék';
   const meta = [product?.brand, product?.quantity].filter(Boolean).join(' · ') || code;
@@ -294,6 +319,31 @@ export default function ProductScreen() {
       </View>
 
       <VerdictCard verdict={overall} subtitle={subtitle} fromNote={hasOwnFinding(findings)} />
+
+      {translating === 'pending' && (
+        <View style={styles.translating} accessibilityLiveRegion="polite">
+          <ActivityIndicator color={colors.accent} />
+          <Text style={styles.translatingText}>
+            Az összetevőlista idegen nyelvű, gépi fordítást kértünk. Az ítélet pár másodperc
+            múlva pontosodik.
+          </Text>
+        </View>
+      )}
+
+      {translating === 'failed' && product && (
+        <Card style={styles.gap}>
+          <Text style={styles.body}>
+            {overall === 'unknown'
+              ? 'Az összetevőlista idegen nyelvű, és a fordítás most nem sikerült, ezért nem tudjuk megítélni. Olvasd el a csomagolást, vagy próbáld újra.'
+              : 'Az összetevőlista idegen nyelvű, és a fordítás most nem sikerült, ezért az ítélet csak a gyártó jelölésein alapul. A „nyomokban tartalmazhat” részt is a csomagoláson nézd meg.'}
+          </Text>
+          <PrimaryButton
+            label="Fordítás újra"
+            variant="outline"
+            onPress={() => requestTranslation(product, state.fetchedAt, () => true)}
+          />
+        </Card>
+      )}
 
       <MarkRow
         current={kindOf(favorites, code)}
@@ -425,6 +475,17 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
   },
   offlineText: { fontSize: 13, lineHeight: 19, color: colors.muted },
+
+  translating: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.md,
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgDeep,
+  },
+  translatingText: { flex: 1, fontSize: 13, lineHeight: 19, color: colors.muted },
 
   productHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   thumb: {
