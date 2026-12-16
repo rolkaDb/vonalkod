@@ -77,6 +77,17 @@ export default function HistoryScreen() {
       <Pressable
         onPress={() => router.push({ pathname: '/product/[code]', params: { code: item.code } })}
         style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={[
+          title,
+          style.title,
+          marked ? (marked.kind === 'favorite' ? 'kedvenc' : 'kerülendő') : null,
+          hasVerdict(note) ? 'saját jegyzet alapján' : null,
+          item.brand,
+          formatScanDate(item.scannedAt),
+        ]
+          .filter(Boolean)
+          .join(', ')}
       >
         {item.imageUrl ? (
           <Image source={{ uri: item.imageUrl }} style={styles.thumb} resizeMode="contain" />
@@ -126,6 +137,7 @@ export default function HistoryScreen() {
             autoCorrect={false}
             clearButtonMode="while-editing"
             returnKeyType="search"
+            accessibilityLabel="Keresés név, márka vagy vonalkód szerint"
           />
         </View>
       )}
@@ -147,7 +159,11 @@ export default function HistoryScreen() {
             <Text style={styles.filterNote}>
               {items.length} a {base.length} termékből
               {'  ·  '}
-              <Text style={styles.filterClear} onPress={() => setDietFilter(null)}>
+              <Text
+                style={styles.filterClear}
+                onPress={() => setDietFilter(null)}
+                accessibilityRole="button"
+              >
                 Szűrő törlése
               </Text>
             </Text>

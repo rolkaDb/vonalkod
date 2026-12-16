@@ -144,6 +144,7 @@ export default function IngredientsScreen() {
             value={text}
             onChangeText={setText}
             placeholder="búzaliszt, cukor, napraforgóolaj, sovány tejpor, só…"
+            accessibilityLabel="Összetevőlista"
             placeholderTextColor={colors.muted}
             style={styles.input}
             multiline

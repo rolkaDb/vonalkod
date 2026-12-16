@@ -1,5 +1,6 @@
 import * as Haptics from 'expo-haptics';
 import * as Speech from 'expo-speech';
+import { AccessibilityInfo } from 'react-native';
 
 import { Verdict } from './types';
 
@@ -67,7 +68,16 @@ export async function playFeedback(verdict: Verdict, speak: boolean): Promise<vo
     // rezgés nem elérhető – nem baj
   }
 
-  if (!speak) return;
+  if (!speak) {
+    // Képernyőolvasóval (TalkBack) a saját hang nélkül is hallja az ítéletet.
+    // Ha nincs bekapcsolva képernyőolvasó, ez nem csinál semmit.
+    try {
+      AccessibilityInfo.announceForAccessibility(plan.spoken);
+    } catch {
+      // nincs mit tenni
+    }
+    return;
+  }
 
   try {
     Speech.stop(); // gyors egymás utáni beolvasásnál ne torlódjanak fel

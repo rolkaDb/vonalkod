@@ -25,6 +25,7 @@ export function VerdictCard({ verdict, subtitle, fromNote = false }: Props) {
         { backgroundColor: style.bg, borderColor: style.border },
         fromNote && styles.dashed,
       ]}
+      accessible
       accessibilityRole="summary"
       accessibilityLabel={
         fromNote

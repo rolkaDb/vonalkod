@@ -9,8 +9,14 @@ export function FindingRow({ finding }: { finding: Finding }) {
   const label = findingLabel(finding.diet);
   const style = verdictStyles[finding.verdict];
 
+  // Képernyőolvasónak egyben: a buborék emojiját és a színes címkét külön
+  // felolvasva nem állna össze, melyik szűrőről mit mond.
+  const spoken =
+    `${label.name}: ${style.title}. ${finding.reason}` +
+    (finding.evidence.length > 0 ? ` Találat: ${finding.evidence.join(', ')}.` : '');
+
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessible accessibilityLabel={spoken}>
       <View style={styles.emojiBubble}>
         <Text style={styles.emoji}>{label.emoji}</Text>
       </View>

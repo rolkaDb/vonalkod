@@ -61,6 +61,7 @@ export default function ManualScreen() {
             onChangeText={(value) => setCode(value.replace(/[^\d]/g, ''))}
             onBlur={() => setTouched(true)}
             placeholder="5999076610013"
+            accessibilityLabel="Vonalkód száma"
             placeholderTextColor={colors.muted}
             keyboardType="number-pad"
             returnKeyType="search"

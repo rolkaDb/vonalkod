@@ -69,6 +69,7 @@ export default function NoteScreen() {
             value={draft.name}
             onChangeText={(name) => setDraft((current) => ({ ...current, name }))}
             placeholder="pl. Reese's Peanut Butter Cups"
+            accessibilityLabel="Termék neve"
             placeholderTextColor={colors.muted}
             style={styles.input}
           />
@@ -94,6 +95,7 @@ export default function NoteScreen() {
             value={draft.comment}
             onChangeText={(comment) => setDraft((current) => ({ ...current, comment }))}
             placeholder="pl. a csomagoláson: „may contain milk”"
+            accessibilityLabel="Megjegyzés"
             placeholderTextColor={colors.muted}
             style={[styles.input, styles.multiline]}
             multiline
