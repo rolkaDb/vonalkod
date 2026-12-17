@@ -19,9 +19,8 @@ feltöltési kulcsa örökre. Ezért mindkét appot az **EAS-nél tárolt kulccs
 kell aláírni (azzal készültek a korábbi AAB-k is), különben a későbbi
 EAS-buildeket a Play visszadobná.
 
-A `D:\Android\letoltes` mappában lévő `mentes-v7.aab` és `koltsegveto-v3.aab`
-**elavult**, ne ezeket töltsd fel (hiányzik belőlük a fordítás, a zár, a
-keresés, a célok és a mai két javítás).
+A korábbi EAS-es AAB-k (Mentes v7, Költségvető v3) elavultak, ezért 2026-12-17-én
+töröltük őket. Csak az itt leírt módon készült, friss AAB-t töltsd fel.
 
 Két út:
 
