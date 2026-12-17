@@ -28,10 +28,38 @@ Két út:
 | | Mikor | Mi kell hozzá |
 |---|---|---|
 | **A) EAS, 2027-01-01-től** | Január 1-jén újra van 15 ingyenes Android-build | Semmi. Én indítom: `npx eas-cli build --platform android --profile production` mindkét appban (kb. 20–30 perc). |
-| **B) Helyi build most** | Ha nem akarsz januárig várni | A feltöltési kulcsot **neked** kell letöltened: mindkét appban `npx eas-cli credentials --platform android` → *production* → *Download existing keystore*. A kapott fájlt és jelszavait én nem látom; a gépen beállítjuk, hogy a helyi build azzal írjon alá. |
+| **B) Helyi build most** | Ha nem akarsz januárig várni | A feltöltési kulcsot **neked** kell letöltened (lent), utána egy parancs appanként. A gép készen áll, próbakulccsal mindkét appon kipróbálva. |
 
-A verziószám: a Mentesé az `app.json`-ban **8**, a Költségvetőé az EAS-nél
-számolódik (remote), azzal nincs teendő.
+### B) részletesen – helyi build a feltöltési kulccsal
+
+1. **Kulcs letöltése** (appanként egyszer, az app mappájában):
+   `npx eas-cli credentials --platform android` → *production* → *Keystore* →
+   *Download existing keystore*. A `.jks` fájl az app mappájába kerül, a CLI
+   kiírja a **key alias**-t és a jelszavakat – ezeket te tartod meg
+   (jelszókezelőben). A fájlt tedd a repón kívülre, pl. `D:\kulcsok\`
+   (a `*.jks` amúgy sem kerülhet gitbe). Az SHA-1 ujjlenyomatot is mutatja,
+   jegyezd fel.
+2. **Build** (a jelszót a szkript kéri be, sehova nem menti):
+   - Mentes (`D:\dev\vonalkod`):
+     `powershell -ExecutionPolicy Bypass -File tools\play-aab.ps1 -Keystore D:\kulcsok\mentes.jks -Alias <alias>`
+   - Költségvető (`D:\dev\koltsegkoveto`):
+     `powershell -ExecutionPolicy Bypass -File tools\play-aab.ps1 -Keystore D:\kulcsok\koltsegveto.jks -Alias <alias> -VersionCode 4`
+3. **Ellenőrzés**: a szkript a végén kiírja az AAB aláírásának SHA-1-ét – ennek
+   egyeznie kell az 1. lépésben látottal. Ha a debug kulccsal írt volna alá,
+   hibával leáll. Az AAB a `D:\Android\letoltes\mentes-8.aab`, ill.
+   `koltsegkoveto-4.aab` néven lesz meg (kb. 4–5 perc appanként).
+
+A háttérben: a `plugins/withUploadSigning.js` illeszti be az aláírást a
+generált `android/` mappába, a kulcs adatait csak környezeti változóból olvassa.
+
+### Verziószám
+
+- **Mentes**: az `app.json`-ban **8**, a szkript azt használja.
+- **Költségvető**: az EAS számolja (remote, eddig **3**). Helyi buildnél kézzel
+  kell megadni (`-VersionCode 4`), és **feltöltés után** az EAS számlálóját is
+  utána kell húzni, különben a következő EAS-build újra 4-et adna, amit a Play
+  elutasít: `npx eas-cli build:version:set --platform android` → 4.
+  Az A) útnál nincs teendő.
 
 ---
 
@@ -127,6 +155,6 @@ Ugyanez a Költségvetővel.
 
 | Én | Te |
 |---|---|
-| AAB-k építése (A vagy B út) | Bejelentkezés, minden Play Console-kattintás és -beküldés |
-| Kérdés esetén megmondom, melyik mezőbe mi kerül | A feltöltési kulcs letöltése (csak B úton) |
+| AAB-k építése az A úton; a B úthoz a szkript és a gép előkészítése | Bejelentkezés, minden Play Console-kattintás és -beküldés |
+| Kérdés esetén megmondom, melyik mezőbe mi kerül | B úton: a feltöltési kulcs letöltése és a `play-aab.ps1` futtatása (a jelszót te írod be) |
 | A tesztelői oldal linkjeinek beírása és kitétele (jóváhagyás után) | A Google-csoport létrehozása, a tesztelők meghívása |

@@ -45,6 +45,7 @@
     },
     "plugins": [
       "expo-router",
+      "./plugins/withUploadSigning",
       "expo-font",
       [
         "expo-camera",
