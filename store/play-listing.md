@@ -245,9 +245,9 @@ nyilatkozat nem szükséges.
 1. **Fejlesztői fiók** a Play Console-ban (egyszeri 25 USD, személyazonosítás).
 2. Új alkalmazás: név, nyelv **magyar**, ingyenes, nyilatkozatok.
 3. A fenti **Alkalmazás tartalma** űrlapok kitöltése, bolti adatlap feltöltése.
-4. Éles build: `npx eas-cli build --platform android --profile production`
-   (AAB), majd feltöltés a **zárt teszt** sávba
-   (`npx eas-cli submit --platform android`, vagy kézzel a Console-ban).
+4. Éles build (AAB) és feltöltés a **zárt teszt** sávba. Az EAS ingyenes
+   kerete 2027-01-01-ig elfogyott; a két utat és a teljes sorrendet a
+   `telefonnap.md` írja le.
 5. **Zárt teszt: legalább 12 tesztelő 14 egymást követő napig** (lásd
    `teszteloknek.md`). Közben a Play magától lefuttatja az **indítás előtti
    jelentést** valódi telefonokon – itt derül ki a szövegfelismerés is.

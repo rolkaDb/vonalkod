@@ -12,13 +12,12 @@ leszedsz.
 
 ## 0. Előtte, otthon a gépen
 
-- [ ] **Friss tesztcsomagok (APK) a telefonos nap előtt**, legalább egy
-      nappal korábban, mert az EAS-build sorban állással fél óra is lehet.
-      A `D:\Android\letoltes` mappában lévő APK-k (`mentes-preview-7.apk`,
-      `koltsegveto-preview.apk`) régiek: a Mentesből hiányoznak a szótár-
-      javítások, a Költségvetőből a kategóriakeret, a keresés, az éves nézet,
-      a táblázatos mentés és az alkalmazászár. Új nevük:
-      `mentes-preview-8.apk`, `koltsegveto-preview-4.apk`.
+- [x] **Friss tesztcsomagok (APK):** helyben, a gépen épültek 2026-12-17-én
+      a legfrissebb kódból, EAS nélkül: `D:\Android\letoltes\mentes-preview-8.apk`
+      és `koltsegveto-preview-4.apk`. A régi `mentes-preview-7.apk` és
+      `koltsegveto-preview.apk` elavult, azokat ne vidd. A helyi APK a gép saját
+      tesztkulcsával van aláírva: telepíthető, de a későbbi Play-verzió nem
+      frissíti, előtte le kell törölni (a 4. pont ezt amúgy is kéri).
 - [ ] A két APK feltöltve a saját Google Drive-odra, vagy átmásolva egy
       pendrive-ra / USB-kábellel, hogy a telefonon el tudd érni.
 - [ ] A Play Console-ban (gépen) látod, hogy az eszközigazolás még vár rád.
